@@ -1,0 +1,70 @@
+.p-seo-preview {
+    margin-bottom: 24px;
+    padding: 16px;
+    border: 1px solid var(--hairline-color, #e3e5e8);
+    border-radius: var(--large-border-radius, 8px);
+    background: var(--white, #fff);
+}
+
+.p-seo-google {
+    max-width: 600px;
+    font-family: arial, sans-serif;
+}
+
+.p-seo-google__url {
+    overflow: hidden;
+    color: #202124;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.p-seo-google__title {
+    margin: 4px 0;
+    color: #1a0dab;
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+.p-seo-google__description {
+    color: #4d5156;
+    font-size: 14px;
+    line-height: 1.58;
+}
+
+.p-seo-counts {
+    margin: 12px 0;
+    color: var(--medium-text-color, #606d7b);
+    font-size: 12px;
+}
+
+.p-seo-count[data-state="long"],
+.p-seo-count[data-state="empty"] {
+    color: var(--error-color, #cf1124);
+    font-weight: bold;
+}
+
+.p-seo-card {
+    max-width: 500px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-color, #e3e5e8);
+    border-radius: var(--large-border-radius, 8px);
+}
+
+.p-seo-card__image {
+    aspect-ratio: 1200 / 630;
+    background: var(--gray-100, #e4e8ed) center / cover no-repeat;
+}
+
+.p-seo-card__body {
+    padding: 10px 12px;
+}
+
+.p-seo-card__title {
+    font-weight: bold;
+}
+
+.p-seo-card__description {
+    color: var(--medium-text-color, #606d7b);
+    font-size: 13px;
+}

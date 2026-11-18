@@ -1,0 +1,113 @@
+{% import '_includes/forms.twig' as forms %}
+
+<div id="{{ id }}" class="p-seo-field"
+    {% if element %}
+        data-element-type="{{ className(element) }}"
+        data-element-id="{{ element.id }}"
+        data-site-id="{{ element.siteId }}"
+        data-element-attributes="{{ attributes|json_encode }}"
+    {% endif %}>
+
+    {% if element %}
+        <div class="p-seo-preview" data-p-seo-preview hidden>
+            <div class="p-seo-google">
+                <div class="p-seo-google__url" data-p-seo="url"></div>
+                <div class="p-seo-google__title" data-p-seo="title"></div>
+                <div class="p-seo-google__description" data-p-seo="description"></div>
+            </div>
+            <p class="p-seo-counts">
+                {{ 'Title'|t('p-seo') }} <span class="p-seo-count" data-p-seo="title-count"></span>
+                &middot;
+                {{ 'Description'|t('p-seo') }} <span class="p-seo-count" data-p-seo="description-count"></span>
+                &middot;
+                <span data-p-seo="robots"></span>
+            </p>
+            <div class="p-seo-card">
+                <div class="p-seo-card__image" data-p-seo="image"></div>
+                <div class="p-seo-card__body">
+                    <div class="p-seo-card__title" data-p-seo="share-title"></div>
+                    <div class="p-seo-card__description" data-p-seo="share-description"></div>
+                </div>
+            </div>
+        </div>
+        <p class="p-seo-preview-error error" data-p-seo-error hidden>{{ 'The preview couldn’t be loaded.'|t('p-seo') }}</p>
+    {% endif %}
+
+    {{ forms.textField({
+        label: 'Title'|t('p-seo'),
+        instructions: 'Replaces the title the fallbacks find. The site’s title pattern still applies.'|t('p-seo'),
+        id: id ~ '-title',
+        name: field.handle ~ '[title]',
+        value: values.texts.title,
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Description'|t('p-seo'),
+        id: id ~ '-description',
+        name: field.handle ~ '[description]',
+        value: values.texts.description,
+        rows: 2,
+    }) }}
+
+    {{ forms.elementSelectField({
+        label: 'Sharing image'|t('p-seo'),
+        id: id ~ '-image',
+        name: field.handle ~ '[image]',
+        elementType: 'craft\\elements\\Asset',
+        elements: image ? [image] : [],
+        limit: 1,
+        criteria: { kind: ['image'] },
+    }) }}
+
+    {{ forms.textField({
+        label: 'Sharing title'|t('p-seo'),
+        instructions: 'For Open Graph and Twitter cards, when it should differ from the title.'|t('p-seo'),
+        id: id ~ '-ogTitle',
+        name: field.handle ~ '[ogTitle]',
+        value: values.texts.ogTitle,
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Sharing description'|t('p-seo'),
+        id: id ~ '-ogDescription',
+        name: field.handle ~ '[ogDescription]',
+        value: values.texts.ogDescription,
+        rows: 2,
+    }) }}
+
+    {{ forms.lightswitchField({
+        label: 'Hide from search engines'|t('p-seo'),
+        id: id ~ '-noindex',
+        name: field.handle ~ '[noindex]',
+        on: values.indexing.noindex,
+    }) }}
+
+    {{ forms.lightswitchField({
+        label: 'Ask search engines not to follow links'|t('p-seo'),
+        id: id ~ '-nofollow',
+        name: field.handle ~ '[nofollow]',
+        on: values.indexing.nofollow,
+    }) }}
+
+    {{ forms.lightswitchField({
+        label: 'Leave out of the sitemap'|t('p-seo'),
+        id: id ~ '-excludeFromSitemap',
+        name: field.handle ~ '[excludeFromSitemap]',
+        on: values.indexing.excludeFromSitemap,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Canonical URL'|t('p-seo'),
+        instructions: 'Only when another page is the original. Leave empty to use this page’s own URL.'|t('p-seo'),
+        id: id ~ '-canonical',
+        name: field.handle ~ '[canonical]',
+        value: values.canonical,
+        type: 'url',
+    }) }}
+</div>
+
+{% if element %}
+    {% js %}
+        window.PSeoField && window.PSeoField({{ namespacedId|json_encode|raw }});
+    {% endjs %}
+{% endif %}

@@ -12,7 +12,6 @@ use parallelogram\craftkit\craft\CraftTagCollector;
 use parallelogram\craftkit\craft\YiiTaggedStore;
 use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\MetaBuilder;
-use parallelogram\seo\meta\NoOverrides;
 use parallelogram\seo\models\Settings;
 use parallelogram\seo\values\SiteValuesEditor;
 use yii\caching\CacheInterface;
@@ -57,7 +56,7 @@ final class Services
             new ResolvedElements(
                 new ElementInputs(
                     self::profiles(),
-                    new NoOverrides(),
+                    new FieldOverrides(),
                     array_values($app->getSites()->getAllSites()),
                     $settings->xDefault,
                 ),

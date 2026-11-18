@@ -37,4 +37,22 @@ final readonly class SeoService
 
         return $this->builder->build($this->elements->resolve($element, $values), $values, $page, $template);
     }
+
+    /**
+     * Resolves an element's meta as it stands in the editor, unsaved changes
+     * included, without the cache and without a template's overrides.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function preview(ElementInterface $element, int $siteId, PageContext $page): Meta
+    {
+        $values = $this->values->forSite($siteId);
+
+        return $this->builder->build(
+            $this->elements->fresh($element, $values),
+            $values,
+            $page,
+            new TemplateOverrides(),
+        );
+    }
 }

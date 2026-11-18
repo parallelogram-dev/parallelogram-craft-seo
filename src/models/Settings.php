@@ -24,6 +24,11 @@ final class Settings extends Model
     public string $canonicalParams = 'page';
 
     /**
+     * The description length the SEO field's preview counts against.
+     */
+    public int $descriptionLimit = 155;
+
+    /**
      * The environment (`CRAFT_ENVIRONMENT`) where pages may be indexed.
      * Everywhere else robots is `noindex, nofollow`. Accepts an environment
      * variable, e.g. `$SEO_LIVE_ENVIRONMENT`.
@@ -35,6 +40,11 @@ final class Settings extends Model
      * plugin is installed.
      */
     public string $socialSizeSet = 'social';
+
+    /**
+     * The title length the SEO field's preview counts against.
+     */
+    public int $titleLimit = 60;
 
     /**
      * Whether pages in more than one site get an `x-default` hreflang link
@@ -65,6 +75,7 @@ final class Settings extends Model
             [['liveEnvironment', 'socialSizeSet'], 'required'],
             [['canonicalParams', 'liveEnvironment', 'socialSizeSet'], 'string'],
             [['xDefault'], 'boolean'],
+            [['titleLimit', 'descriptionLimit'], 'integer', 'min' => 1],
         ];
     }
 }

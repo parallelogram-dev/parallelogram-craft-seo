@@ -31,6 +31,17 @@ final readonly class ResolvedElements
     ) {}
 
     /**
+     * Resolves an element's meta without the cache, as the SEO field's
+     * preview needs while an editor changes it.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function fresh(ElementInterface $element, SiteValues $values): ResolvedElement
+    {
+        return $this->resolver->resolve($this->inputs->input($element, $values));
+    }
+
+    /**
      * @throws InvalidConfigException When the element's profile keys can't be read.
      */
     public function resolve(?ElementInterface $element, SiteValues $values): ResolvedElement
@@ -40,7 +51,7 @@ final readonly class ResolvedElements
         }
 
         if (null === $element->id || ElementHelper::isDraftOrRevision($element)) {
-            return $this->resolver->resolve($this->inputs->input($element, $values));
+            return $this->fresh($element, $values);
         }
 
         return $this->cache->remember(
@@ -51,7 +62,7 @@ final readonly class ResolvedElements
             function () use ($element, $values): ResolvedElement {
                 $this->collector->collect($this->inputs->tags($element));
 
-                return $this->resolver->resolve($this->inputs->input($element, $values));
+                return $this->fresh($element, $values);
             },
         );
     }

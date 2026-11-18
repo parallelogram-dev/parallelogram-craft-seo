@@ -13,3 +13,5 @@
 - Sharing images from Parallelogram Images' `social` size set, or a 1200×630 Craft transform, cropped around the focal point.
 - Resolved meta cached per element and site with craft-kit cache tags, replayed when served from the cache.
 - Control panel pages for site values and profiles, and permissions for editing values and site-root files.
+- The SEO field: per-element, per-site overrides for the title, description, sharing image, sharing title and description, robots (`noindex`, `nofollow`), sitemap exclusion and canonical URL, with a live preview of the search result and social card and title and description length counts. Translatable per site by default.
+- Settings for the title and description lengths the preview counts against (60 and 155 by default).

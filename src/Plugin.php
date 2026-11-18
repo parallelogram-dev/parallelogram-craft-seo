@@ -8,8 +8,10 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\Plugin as BasePlugin;
 use craft\errors\SiteNotFoundException;
+use craft\events\RegisterComponentTypesEvent;
 use craft\events\RegisterUrlRulesEvent;
 use craft\events\RegisterUserPermissionsEvent;
+use craft\services\Fields;
 use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use craft\web\View;
@@ -18,6 +20,7 @@ use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
 use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
+use parallelogram\seo\fields\SeoField;
 use parallelogram\seo\meta\Meta;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
@@ -114,6 +117,13 @@ final class Plugin extends BasePlugin
 
         Services::profiles()->register();
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, [self::class, 'registerCpRoutes']);
+        Event::on(
+            Fields::class,
+            Fields::EVENT_REGISTER_FIELD_TYPES,
+            static function (RegisterComponentTypesEvent $event): void {
+                $event->types[] = SeoField::class;
+            },
+        );
         Event::on(
             UserPermissions::class,
             UserPermissions::EVENT_REGISTER_PERMISSIONS,

@@ -22,7 +22,8 @@ use function array_map;
 /**
  * Gathers what the resolver needs about a Craft element, and the cache tags
  * its resolved meta depends on: the element, its site, and every profile key
- * that could apply to it.
+ * that could apply to it. A draft's links are its canonical element's, so a
+ * preview shows the URLs the published page will have.
  *
  * @internal
  */
@@ -56,7 +57,7 @@ final readonly class ElementInputs
                 $element,
                 new ElementFieldReader($element),
                 new Links(
-                    $element->getUrl(),
+                    $element->getCanonical()->getUrl(),
                     $this->xDefault ? Alternates::withDefault($versions) : Alternates::withoutDefault($versions),
                 ),
             ),
@@ -89,7 +90,7 @@ final readonly class ElementInputs
                 $site->language,
                 self::url(
                     $element::find()
-                        ->id($element->id ?? 0)
+                        ->id($element->getCanonicalId() ?? 0)
                         ->siteId($site->id)
                         ->one(),
                 ),

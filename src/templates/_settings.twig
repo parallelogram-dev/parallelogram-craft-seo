@@ -37,3 +37,27 @@
     code: true,
     errors: settings.getErrors('socialSizeSet'),
 }) }}
+
+{{ forms.textField({
+    label: 'Title length'|t('p-seo'),
+    instructions: 'The SEO field’s preview warns when a page title is longer than this many characters.'|t('p-seo'),
+    id: 'titleLimit',
+    name: 'titleLimit',
+    type: 'number',
+    min: 1,
+    value: settings.titleLimit,
+    size: 5,
+    errors: settings.getErrors('titleLimit'),
+}) }}
+
+{{ forms.textField({
+    label: 'Description length'|t('p-seo'),
+    instructions: 'The SEO field’s preview warns when a description is longer than this many characters.'|t('p-seo'),
+    id: 'descriptionLimit',
+    name: 'descriptionLimit',
+    type: 'number',
+    min: 1,
+    value: settings.descriptionLimit,
+    size: 5,
+    errors: settings.getErrors('descriptionLimit'),
+}) }}
