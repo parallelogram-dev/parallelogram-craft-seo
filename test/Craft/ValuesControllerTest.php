@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\test\Craft;
+
+use Override;
+use parallelogram\seo\controllers\ValuesController;
+use parallelogram\seo\craft\DbSiteValuesRepository;
+use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
+use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\values\SiteValues;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Throwable;
+use yii\web\NotFoundHttpException;
+
+/**
+ * @internal
+ */
+#[CoversClass(ValuesController::class)]
+#[Group('integration')]
+#[Group('craft')]
+final class ValuesControllerTest extends TestCase
+{
+    use MakesCpRequestsTrait;
+    use UsesCraftAppTrait;
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function keepsTrackingIdsTheFormDoesNotPost(): void
+    {
+        (new DbSiteValuesRepository())->save(1, new SiteValues('Old', tracking: ['ga4' => 'G-1']));
+
+        $this->post('p-seo/values/save', ['siteId' => '1', 'values' => ['siteName' => 'New']]);
+
+        static::assertSame(['ga4' => 'G-1'], (new DbSiteValuesRepository())->forSite(1)->tracking);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function refusesASiteThatDoesNotExist(): void
+    {
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->get('p-seo/values/edit', ['site' => 'nowhere']);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savesTheValuesPosted(): void
+    {
+        $image = $this->makeImage();
+
+        $this->post('p-seo/values/save', [
+            'siteId' => '1',
+            'values' => [
+                'siteName'           => 'IF Architecture',
+                'defaultDescription' => 'Architecture and interiors.',
+                'defaultImageId'     => [(string) $image->id],
+                'titlePattern'       => '{title} – {siteName}',
+                'descriptionPattern' => '{description}',
+            ],
+        ]);
+
+        $saved = (new DbSiteValuesRepository())->forSite(1);
+
+        static::assertSame(
+            ['IF Architecture', 'Architecture and interiors.', $image->id, '{title} – {siteName}'],
+            [$saved->siteName, $saved->defaultDescription, $saved->defaultImageId, $saved->patterns->title],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsTheCurrentSitesValues(): void
+    {
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF Architecture'));
+
+        static::assertStringContainsString('IF Architecture', $this->render($this->get('p-seo/values/edit')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsTheDefaultImageOfANamedSite(): void
+    {
+        $image = $this->makeImage(filename: 'default-image.jpg');
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', defaultImageId: (int) $image->id));
+
+        static::assertStringContainsString(
+            'default-image',
+            $this->render($this->get('p-seo/values/edit', ['site' => 'default'])),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->setUpCraft();
+        $this->setUpCpRequest();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        $this->tearDownCpRequest();
+        $this->tearDownCraft();
+    }
+}

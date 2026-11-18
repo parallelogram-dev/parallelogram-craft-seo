@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\test\Unit\values;
+
+use parallelogram\craftkit\cache\Tag;
+use parallelogram\craftkit\testing\RecordingInvalidator;
+use parallelogram\seo\test\TestAsset\Fake\InMemorySiteValues;
+use parallelogram\seo\values\Patterns;
+use parallelogram\seo\values\SiteValues;
+use parallelogram\seo\values\SiteValuesEditor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * @internal
+ */
+#[CoversClass(SiteValuesEditor::class)]
+#[UsesClass(SiteValues::class)]
+#[UsesClass(Patterns::class)]
+#[Group('unit')]
+final class SiteValuesEditorTest extends TestCase
+{
+    #[Test]
+    public function purgesTheWholeSiteWhenItsValuesChange(): void
+    {
+        $invalidator = new RecordingInvalidator();
+
+        (new SiteValuesEditor(new InMemorySiteValues(), $invalidator))->save(3, new SiteValues('IF'));
+
+        static::assertSame([[Tag::site(3)]], $invalidator->calls());
+    }
+
+    #[Test]
+    public function storesTheValues(): void
+    {
+        $repository = new InMemorySiteValues();
+        $values     = new SiteValues('IF');
+
+        (new SiteValuesEditor($repository, new RecordingInvalidator()))->save(3, $values);
+
+        static::assertSame($values, $repository->forSite(3));
+    }
+}

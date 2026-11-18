@@ -1,0 +1,49 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'SEO profiles'|t('p-seo') %}
+{% set selectedSubnavItem = 'profiles' %}
+
+{% block actionButton %}
+    {% if not readOnly %}
+        <a class="btn submit add icon" href="{{ cpUrl('p-seo/profiles/new') }}">{{ 'New profile'|t('p-seo') }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if readOnly %}
+        <p class="warning">{{ 'Profiles are stored in project config and can only be changed where admin changes are allowed.'|t('p-seo') }}</p>
+    {% endif %}
+
+    {% if profiles is empty %}
+        <p>{{ 'No profiles yet. Without one, an element’s title is its title, and its description and image are the site defaults.'|t('p-seo') }}</p>
+    {% else %}
+        <table class="data fullwidth">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Applies to'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Title'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Description'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Image'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Schema type'|t('p-seo') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for profile in profiles %}
+                    <tr>
+                        <th scope="row">
+                            {% if readOnly %}
+                                {{ targets.name(profile.key) }}
+                            {% else %}
+                                <a href="{{ cpUrl('p-seo/profiles/' ~ profile.uid) }}">{{ targets.name(profile.key) }}</a>
+                            {% endif %}
+                        </th>
+                        <td><code>{{ profile.chains.title.toString() }}</code></td>
+                        <td><code>{{ profile.chains.description.toString() }}</code></td>
+                        <td><code>{{ profile.chains.image.toString() }}</code></td>
+                        <td>{{ profile.schemaType }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

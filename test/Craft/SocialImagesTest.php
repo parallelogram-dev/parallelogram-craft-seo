@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\test\Craft;
+
+use Craft;
+use craft\elements\Asset;
+use craft\events\DefineAssetUrlEvent;
+use Override;
+use parallelogram\seo\craft\SocialImages;
+use parallelogram\seo\meta\SocialImage;
+use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Throwable;
+use yii\base\Event;
+
+use function str_contains;
+
+/**
+ * Sharing images, with Parallelogram Images (installed in the sandbox) and
+ * with Craft transforms. The test volume has no public URLs, so transform
+ * URLs come from an event handler, the way a CDN plugin would provide them.
+ *
+ * @internal
+ */
+#[CoversClass(SocialImages::class)]
+#[Group('integration')]
+#[Group('craft')]
+final class SocialImagesTest extends TestCase
+{
+    use UsesCraftAppTrait;
+
+    /**
+     * @var array<array-key, mixed>
+     */
+    private array $imagesSettings = [];
+
+    /**
+     * Gives transformed images a URL naming the transform's size.
+     */
+    public static function transformUrl(DefineAssetUrlEvent $event): void
+    {
+        $asset = $event->sender;
+
+        if (null === $event->transform || ! $asset instanceof Asset) {
+            return;
+        }
+
+        $event->url = "https://cdn.example.test/{$asset->filename}?transformed";
+    }
+
+    /**
+     * Removes the `variants()` method Parallelogram Images adds, as if it
+     * weren't installed.
+     */
+    public static function withoutVariants(Event $event): void
+    {
+        $asset = $event->sender;
+
+        if (! $asset instanceof Asset) {
+            return;
+        }
+
+        $asset->ensureBehaviors();
+        $asset->detachBehavior('craftkit.method.variants');
+    }
+
+    private static function configureImages(): void
+    {
+        Craft::$app->getPlugins()
+            ->getPlugin('p-images')
+            ?->setSettings([
+                'variantFilesystem' => 'testVariants',
+                'variantPrefix'     => 'asset/variant',
+                'sizeSets'          => [
+                    'social' => [
+                        'widths'  => [1200],
+                        'sizes'   => '1200px',
+                        'ratio'   => '1200:630',
+                        'mode'    => 'crop',
+                        'formats' => ['jpg'],
+                    ],
+                ],
+            ]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function fallsBackToATransformWhenImagesHasNoSuchSizeSet(): void
+    {
+        self::configureImages();
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
+        $asset = $this->makeImage();
+
+        static::assertEquals(
+            new SocialImage('https://cdn.example.test/church.jpg?transformed', 1200, 630, null),
+            (new SocialImages('missing'))->image((int) $asset->id),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function givesNothingForAMissingAssetOrAFileThatIsNotAnImage(): void
+    {
+        static::assertSame([null, null], [
+            (new SocialImages('social'))->image(999_999_999),
+            (new SocialImages('social'))->image((int) $this->makeTextFile()->id),
+        ]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function givesNothingWhenATransformHasNoUrl(): void
+    {
+        static::assertNull((new SocialImages('social'))->image((int) $this->makeImage()->id));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function usesATransformWhileImagesIsOff(): void
+    {
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
+
+        static::assertSame(
+            'https://cdn.example.test/church.jpg?transformed',
+            (new SocialImages('social'))->image((int) $this->makeImage()->id)?->url,
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function usesATransformWithoutImagesMethods(): void
+    {
+        self::configureImages();
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
+        $asset = $this->makeImage();
+        Event::on(Asset::class, Asset::EVENT_INIT, [self::class, 'withoutVariants']);
+
+        try {
+            $image = (new SocialImages('social'))->image((int) $asset->id);
+        } finally {
+            Event::off(Asset::class, Asset::EVENT_INIT, [self::class, 'withoutVariants']);
+        }
+
+        static::assertSame('https://cdn.example.test/church.jpg?transformed', $image?->url);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function usesTheImagesSocialVariant(): void
+    {
+        self::configureImages();
+        $image = (new SocialImages('social'))->image((int) $this->makeImage()->id);
+
+        static::assertSame(
+            [true, false],
+            [str_contains($image->url ?? '', '/asset/variant/'), str_contains($image->url ?? '', 'transformed')],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->setUpCraft();
+        $this->imagesSettings = Craft::$app->getPlugins()->getPlugin('p-images')?->getSettings()?->toArray() ?? [];
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        Event::off(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
+        Craft::$app->getPlugins()->getPlugin('p-images')?->setSettings($this->imagesSettings);
+        $this->tearDownCraft();
+    }
+}

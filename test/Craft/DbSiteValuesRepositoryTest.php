@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\test\Craft;
+
+use Override;
+use parallelogram\seo\craft\DbSiteValuesRepository;
+use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\values\Patterns;
+use parallelogram\seo\values\SiteValues;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Throwable;
+
+/**
+ * @internal
+ */
+#[CoversClass(DbSiteValuesRepository::class)]
+#[Group('integration')]
+#[Group('craft')]
+final class DbSiteValuesRepositoryTest extends TestCase
+{
+    use UsesCraftAppTrait;
+
+    #[Test]
+    public function givesDefaultsForASiteWithoutValues(): void
+    {
+        static::assertEquals(new SiteValues(), (new DbSiteValuesRepository())->forSite(1));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savesAndUpdatesASitesValues(): void
+    {
+        $repository = new DbSiteValuesRepository();
+        $values     = new SiteValues('IF', 'Architecture.', null, new Patterns('{title}'), ['ga4' => 'G-1']);
+
+        $repository->save(1, new SiteValues('Old'));
+        $repository->save(1, $values);
+
+        static::assertEquals($values, $repository->forSite(1));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->setUpCraft();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        $this->tearDownCraft();
+    }
+}

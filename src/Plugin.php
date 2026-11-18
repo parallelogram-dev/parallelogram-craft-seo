@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo;
+
+use Craft;
+use craft\base\ElementInterface;
+use craft\base\Plugin as BasePlugin;
+use craft\errors\SiteNotFoundException;
+use craft\events\RegisterUrlRulesEvent;
+use craft\events\RegisterUserPermissionsEvent;
+use craft\services\UserPermissions;
+use craft\web\UrlManager;
+use craft\web\View;
+use Override;
+use parallelogram\seo\craft\MatchedElement;
+use parallelogram\seo\craft\PageContexts;
+use parallelogram\seo\craft\SeoService;
+use parallelogram\seo\craft\Services;
+use parallelogram\seo\meta\Meta;
+use parallelogram\seo\meta\TemplateOverrides;
+use parallelogram\seo\models\Settings;
+use parallelogram\seo\twig\SeoExtension;
+use parallelogram\seo\twig\SeoVariable;
+use Twig\Error\LoaderError;
+use Twig\Error\RuntimeError;
+use Twig\Error\SyntaxError;
+use yii\base\Event;
+use yii\base\Exception;
+use yii\base\InvalidConfigException;
+
+use function assert;
+
+/**
+ * Parallelogram SEO: meta tags, Open Graph and hreflang links from fallback
+ * profiles that deploy with the code, and site values editors manage.
+ *
+ * @api
+ *
+ * @method Settings getSettings()
+ */
+final class Plugin extends BasePlugin
+{
+    public const string PERMISSION_EDIT_ROOT_FILES = 'p-seo:editRootFiles';
+
+    public const string PERMISSION_EDIT_VALUES = 'p-seo:editValues';
+
+    public bool $hasCpSection = true;
+
+    public bool $hasCpSettings = true;
+
+    public string $schemaVersion = '0.1.0';
+
+    private ?SeoService $seoService = null;
+
+    public static function registerCpRoutes(RegisterUrlRulesEvent $event): void
+    {
+        $event->rules['p-seo']                        = 'p-seo/values/edit';
+        $event->rules['p-seo/values/<site:{handle}>'] = 'p-seo/values/edit';
+        $event->rules['p-seo/profiles']               = 'p-seo/profiles/index';
+        $event->rules['p-seo/profiles/new']           = 'p-seo/profiles/edit';
+        $event->rules['p-seo/profiles/<uid:{uid}>']   = 'p-seo/profiles/edit';
+    }
+
+    public static function registerPermissions(RegisterUserPermissionsEvent $event): void
+    {
+        $event->permissions[] = [
+            'heading'     => 'Parallelogram SEO',
+            'permissions' => [
+                self::PERMISSION_EDIT_VALUES     => ['label' => 'Edit SEO values'],
+                self::PERMISSION_EDIT_ROOT_FILES => [
+                    'label' => 'Edit site-root files (robots.txt, llms.txt and so on)',
+                ],
+            ],
+        ];
+    }
+
+    private static function view(): View
+    {
+        $view = Craft::$app->getView();
+        assert($view instanceof View, description: "Craft's view is always its web view, in console requests too.");
+
+        return $view;
+    }
+
+    /**
+     * Adds the subpages the current user may open.
+     *
+     * @return array<array-key, mixed>|null
+     */
+    #[Override]
+    public function getCpNavItem(): ?array
+    {
+        $item   = parent::getCpNavItem() ?? [];
+        $user   = Craft::$app->getUser();
+        $subnav = [];
+
+        if ($user->checkPermission(self::PERMISSION_EDIT_VALUES)) {
+            $subnav['values'] = ['label' => 'Site values', 'url' => 'p-seo'];
+        }
+
+        if ($user->getIsAdmin()) {
+            $subnav['profiles'] = ['label' => 'Profiles', 'url' => 'p-seo/profiles'];
+        }
+
+        return ['subnav' => $subnav] + $item;
+    }
+
+    #[Override]
+    public function init(): void
+    {
+        parent::init();
+
+        Services::profiles()->register();
+        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, [self::class, 'registerCpRoutes']);
+        Event::on(
+            UserPermissions::class,
+            UserPermissions::EVENT_REGISTER_PERMISSIONS,
+            [self::class, 'registerPermissions'],
+        );
+        self::view()->registerTwigExtension(new SeoExtension(new SeoVariable($this->resolve(...))));
+    }
+
+    /**
+     * Resolves meta for the given element (or the one the URL matched) on the
+     * current site and request.
+     *
+     * @throws InvalidConfigException When the request or the element's profile keys can't be read.
+     * @throws SiteNotFoundException When there is no current site.
+     */
+    public function resolve(?ElementInterface $element, TemplateOverrides $overrides): Meta
+    {
+        $element ??= MatchedElement::from(Craft::$app->getUrlManager());
+        $site    = Craft::$app->getSites()->getCurrentSite();
+
+        return $this->seo()->meta(
+            $element,
+            (int) $site->id,
+            PageContexts::for(Craft::$app->getRequest(), $site, $this->getSettings(), Craft::$app->env ?? ''),
+            $overrides,
+        );
+    }
+
+    public function seo(): SeoService
+    {
+        return $this->seoService ??= Services::seo($this->getSettings());
+    }
+
+    /**
+     * Applies new settings and drops the service built from the old ones.
+     *
+     * @param array<array-key, mixed> $settings
+     */
+    #[Override]
+    public function setSettings(array $settings): void
+    {
+        parent::setSettings($settings);
+        $this->seoService = null;
+    }
+
+    #[Override]
+    protected function createSettingsModel(): Settings
+    {
+        return new Settings();
+    }
+
+    /**
+     * @throws Exception
+     * @throws LoaderError
+     * @throws RuntimeError
+     * @throws SyntaxError When the settings template is broken.
+     */
+    #[Override]
+    protected function settingsHtml(): ?string
+    {
+        return self::view()->renderTemplate('p-seo/_settings', ['settings' => $this->getSettings()]);
+    }
+}

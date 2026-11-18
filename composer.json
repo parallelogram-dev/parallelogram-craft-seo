@@ -1,0 +1,87 @@
+{
+    "name": "parallelogram/craft-seo",
+    "description": "SEO for Craft CMS: meta tags, Open Graph, JSON-LD, sitemaps and site-root files from fallback profiles that deploy with your code.",
+    "type": "craft-plugin",
+    "license": "proprietary",
+    "keywords": [
+        "craftcms",
+        "seo",
+        "meta",
+        "open graph",
+        "sitemap"
+    ],
+    "authors": [
+        {
+            "name": "Parallelogram",
+            "homepage": "https://parallelogram.com.au"
+        }
+    ],
+    "support": {
+        "email": "support@parallelogram.com.au",
+        "issues": "https://github.com/parallelogram-dev/parallelogram-craft-seo/issues",
+        "source": "https://github.com/parallelogram-dev/parallelogram-craft-seo",
+        "docs": "https://github.com/parallelogram-dev/parallelogram-craft-seo#readme"
+    },
+    "require": {
+        "php": "^8.3",
+        "craftcms/cms": "^5.6",
+        "parallelogram/craft-kit": "^0.1 || *@dev"
+    },
+    "require-dev": {
+        "carthage-software/mago": "^1.59",
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "parallelogram\\seo\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "parallelogram\\seo\\test\\": "test/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../parallelogram-craft-kit",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "extra": {
+        "handle": "p-seo",
+        "name": "Parallelogram SEO",
+        "developer": "Parallelogram",
+        "developerUrl": "https://parallelogram.com.au",
+        "documentationUrl": "https://github.com/parallelogram-dev/parallelogram-craft-seo#readme",
+        "class": "parallelogram\\seo\\Plugin"
+    },
+    "scripts": {
+        "lint": "mago lint",
+        "analyze": "mago analyze",
+        "fmt": "mago fmt",
+        "fmt-check": "mago fmt --check",
+        "test": "phpunit",
+        "check": [
+            "@fmt-check",
+            "@lint",
+            "@analyze",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "carthage-software/mago": true,
+            "craftcms/plugin-installer": true,
+            "yiisoft/yii2-composer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "suggest": {
+        "parallelogram/craft-images": "Social images from a 1200×630 “social” size set, with AVIF/JPEG variants."
+    }
+}

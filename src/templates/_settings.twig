@@ -1,0 +1,39 @@
+{% import '_includes/forms.twig' as forms %}
+
+{{ forms.autosuggestField({
+    label: 'Live environment'|t('p-seo'),
+    instructions: 'The `CRAFT_ENVIRONMENT` where pages may be indexed. Everywhere else, robots is `noindex, nofollow`.'|t('p-seo'),
+    id: 'liveEnvironment',
+    name: 'liveEnvironment',
+    value: settings.liveEnvironment,
+    suggestEnvVars: true,
+    errors: settings.getErrors('liveEnvironment'),
+}) }}
+
+{{ forms.textField({
+    label: 'Canonical query parameters'|t('p-seo'),
+    instructions: 'Query parameters kept in canonical URLs, separated by commas. Every other parameter is removed.'|t('p-seo'),
+    id: 'canonicalParams',
+    name: 'canonicalParams',
+    value: settings.canonicalParams,
+    code: true,
+    errors: settings.getErrors('canonicalParams'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Add an x-default hreflang link'|t('p-seo'),
+    instructions: 'Pages in more than one site link to the primary site’s version as `x-default`.'|t('p-seo'),
+    id: 'xDefault',
+    name: 'xDefault',
+    on: settings.xDefault,
+}) }}
+
+{{ forms.textField({
+    label: 'Social image size set'|t('p-seo'),
+    instructions: 'The Parallelogram Images size set used for sharing images (1200×630). Without that plugin, a Craft transform is used.'|t('p-seo'),
+    id: 'socialSizeSet',
+    name: 'socialSizeSet',
+    value: settings.socialSizeSet,
+    code: true,
+    errors: settings.getErrors('socialSizeSet'),
+}) }}

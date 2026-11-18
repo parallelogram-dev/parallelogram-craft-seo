@@ -1,0 +1,63 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = profile ? 'Edit SEO profile'|t('p-seo') : 'New SEO profile'|t('p-seo') %}
+{% set selectedSubnavItem = 'profiles' %}
+{% set fullPageForm = true %}
+{% set crumbs = [{ label: 'SEO profiles'|t('p-seo'), url: cpUrl('p-seo/profiles') }] %}
+
+{% block content %}
+    {{ actionInput('p-seo/profiles/save') }}
+    {{ redirectInput('p-seo/profiles') }}
+    {{ hiddenInput('id', uid) }}
+
+    {{ forms.selectField({
+        label: 'Applies to'|t('p-seo'),
+        instructions: 'A section’s profile wins over its entry types’ profiles.'|t('p-seo'),
+        id: 'target',
+        name: 'target',
+        options: [{ label: '', value: '' }]|merge(targets.options()),
+        value: profile ? targets.value(profile.key) : '',
+        required: true,
+    }) }}
+
+    {% set chainHelp = 'Field or attribute handles tried in turn, separated by `→`, `->` or commas. `gallery[1]` is the second related asset; `default` is the site default.'|t('p-seo') %}
+
+    {{ forms.textField({
+        label: 'Title'|t('p-seo'),
+        instructions: chainHelp,
+        id: 'title',
+        name: 'title',
+        value: profile ? profile.chains.title.toString() : 'title',
+        code: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Description'|t('p-seo'),
+        id: 'description',
+        name: 'description',
+        value: profile ? profile.chains.description.toString() : 'default',
+        code: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Image'|t('p-seo'),
+        id: 'image',
+        name: 'image',
+        value: profile ? profile.chains.image.toString() : 'default',
+        code: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Schema type'|t('p-seo'),
+        instructions: 'The schema.org type for this content, e.g. `Article` or `Product`.'|t('p-seo'),
+        id: 'schemaType',
+        name: 'schemaType',
+        value: profile ? profile.schemaType : '',
+    }) }}
+
+    {% if profile %}
+        <hr>
+        <button type="button" class="btn formsubmit" data-action="p-seo/profiles/delete" data-confirm="{{ 'Delete this profile?'|t('p-seo') }}" data-redirect="{{ 'p-seo/profiles'|hash }}">{{ 'Delete'|t('app') }}</button>
+    {% endif %}
+{% endblock %}

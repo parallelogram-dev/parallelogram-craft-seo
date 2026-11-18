@@ -1,0 +1,67 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = 'SEO values'|t('p-seo') %}
+{% set selectedSubnavItem = 'values' %}
+{% set fullPageForm = true %}
+
+{% block content %}
+    {{ actionInput('p-seo/values/save') }}
+    {{ redirectInput('p-seo/values/' ~ site.handle) }}
+    {{ hiddenInput('siteId', site.id) }}
+
+    {% if craft.app.isMultiSite %}
+        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
+            {% for other in craft.app.sites.allSites %}
+                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/values/' ~ other.handle) }}">{{ other.name }}</a>
+            {% endfor %}
+        </nav>
+        <hr>
+    {% endif %}
+
+    {{ forms.textField({
+        label: 'Site name'|t('p-seo'),
+        instructions: 'Used as `og:site_name` and as `{siteName}` in patterns.'|t('p-seo'),
+        id: 'siteName',
+        name: 'values[siteName]',
+        value: values.siteName,
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Default description'|t('p-seo'),
+        instructions: 'Used where a profile’s description chain reaches `default`, and for pages without a profile.'|t('p-seo'),
+        id: 'defaultDescription',
+        name: 'values[defaultDescription]',
+        value: values.defaultDescription,
+        rows: 3,
+    }) }}
+
+    {{ forms.elementSelectField({
+        label: 'Default image'|t('p-seo'),
+        instructions: 'Shared where a profile’s image chain reaches `default`.'|t('p-seo'),
+        id: 'defaultImageId',
+        name: 'values[defaultImageId]',
+        elementType: 'craft\\elements\\Asset',
+        elements: defaultImage ? [defaultImage] : [],
+        limit: 1,
+        criteria: { kind: ['image'] },
+    }) }}
+
+    {{ forms.textField({
+        label: 'Title pattern'|t('p-seo'),
+        instructions: '`{title}` is the title the fallbacks found, `{siteName}` the site name; anything else is read from the element, e.g. `{section.name}`.'|t('p-seo'),
+        id: 'titlePattern',
+        name: 'values[titlePattern]',
+        value: values.patterns.title,
+        code: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Description pattern'|t('p-seo'),
+        instructions: '`{description}` is the description the fallbacks found.'|t('p-seo'),
+        id: 'descriptionPattern',
+        name: 'values[descriptionPattern]',
+        value: values.patterns.description,
+        code: true,
+    }) }}
+{% endblock %}

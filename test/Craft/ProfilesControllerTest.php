@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\test\Craft;
+
+use Craft;
+use Override;
+use parallelogram\seo\controllers\ProfilesController;
+use parallelogram\seo\craft\Services;
+use parallelogram\seo\profiles\Chain;
+use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\profiles\Profile;
+use parallelogram\seo\profiles\ProfileKey;
+use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
+use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
+use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Throwable;
+use yii\web\NotFoundHttpException;
+
+/**
+ * @internal
+ */
+#[CoversClass(ProfilesController::class)]
+#[Group('integration')]
+#[Group('craft')]
+final class ProfilesControllerTest extends TestCase
+{
+    use MakesCpRequestsTrait;
+    use UsesCraftAppTrait;
+
+    private const string UID = 'a0c1d2e3-0000-4000-8000-000000000010';
+
+    private static function pagesSectionUid(): string
+    {
+        return (string) Craft::$app->getEntries()->getSectionByHandle('pages')?->uid;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function deletesAProfile(): void
+    {
+        Services::profiles()->save(ProfileFactory::make(uid: self::UID));
+
+        $this->post('p-seo/profiles/delete', ['id' => self::UID]);
+
+        static::assertNull(Services::profiles()->all()->byUid(self::UID));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function editsAnExistingProfile(): void
+    {
+        Services::profiles()->save(ProfileFactory::make(
+            uid: self::UID,
+            key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+        ));
+
+        static::assertStringContainsString(
+            'Delete this profile?',
+            $this->render($this->get('p-seo/profiles/edit', ['uid' => self::UID])),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function listsProfilesByWhatTheyApplyTo(): void
+    {
+        Services::profiles()->save(ProfileFactory::make(
+            uid: self::UID,
+            key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+        ));
+
+        static::assertStringContainsString('Section: Pages', $this->render($this->get('p-seo/profiles/index')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function offersANewProfile(): void
+    {
+        static::assertStringContainsString('New SEO profile', $this->render($this->get('p-seo/profiles/edit')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function refusesAProfileThatDoesNotExist(): void
+    {
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->get('p-seo/profiles/edit', ['uid' => self::UID]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function refusesAProfileWithoutATarget(): void
+    {
+        $this->post('p-seo/profiles/save', ['id' => self::UID, 'target' => 'nonsense']);
+
+        static::assertNull(Services::profiles()->all()->byUid(self::UID));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savesAProfileFromTheForm(): void
+    {
+        $this->post('p-seo/profiles/save', [
+            'id'          => self::UID,
+            'target'      => 'section:' . self::pagesSectionUid(),
+            'title'       => 'seoTitle → title',
+            'description' => 'summary, default',
+            'image'       => 'hero -> default',
+            'schemaType'  => 'Article',
+        ]);
+
+        static::assertEquals(
+            new Profile(
+                self::UID,
+                new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+                new Chains(
+                    new Chain(['seoTitle', 'title']),
+                    new Chain(['summary', 'default']),
+                    new Chain(['hero', 'default']),
+                ),
+                'Article',
+            ),
+            Services::profiles()->all()->byUid(self::UID),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savesAProfileWithoutASchemaType(): void
+    {
+        $this->post('p-seo/profiles/save', ['id' => self::UID, 'target' => 'entryType:abc', 'schemaType' => '']);
+
+        static::assertNull(Services::profiles()->all()->byUid(self::UID)?->schemaType);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->setUpCraft();
+        $this->setUpCpRequest();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        $this->tearDownCpRequest();
+        $this->tearDownCraft();
+    }
+}

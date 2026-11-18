@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace parallelogram\seo\models;
+
+use craft\base\Model;
+use craft\helpers\App;
+use Override;
+use parallelogram\seo\support\Read;
+
+use function explode;
+
+/**
+ * Plugin settings, stored in project config.
+ *
+ * @api
+ */
+final class Settings extends Model
+{
+    /**
+     * Query parameters kept in canonical URLs, comma-separated.
+     */
+    public string $canonicalParams = 'page';
+
+    /**
+     * The environment (`CRAFT_ENVIRONMENT`) where pages may be indexed.
+     * Everywhere else robots is `noindex, nofollow`. Accepts an environment
+     * variable, e.g. `$SEO_LIVE_ENVIRONMENT`.
+     */
+    public string $liveEnvironment = 'production';
+
+    /**
+     * The Parallelogram Images size set used for sharing images, when that
+     * plugin is installed.
+     */
+    public string $socialSizeSet = 'social';
+
+    /**
+     * Whether pages in more than one site get an `x-default` hreflang link
+     * to the primary site's version.
+     */
+    public bool $xDefault = true;
+
+    /**
+     * @return list<string>
+     */
+    public function canonicalParamList(): array
+    {
+        return Read::strings(explode(',', $this->canonicalParams));
+    }
+
+    public function isLive(string $environment): bool
+    {
+        return Read::string(App::parseEnv($this->liveEnvironment)) === $environment;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    #[Override]
+    protected function defineRules(): array
+    {
+        return [
+            [['liveEnvironment', 'socialSizeSet'], 'required'],
+            [['canonicalParams', 'liveEnvironment', 'socialSizeSet'], 'string'],
+            [['xDefault'], 'boolean'],
+        ];
+    }
+}
