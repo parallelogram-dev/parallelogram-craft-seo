@@ -88,7 +88,7 @@ final class RootFileServiceTest extends TestCase
         (new DbRootFileBodies())->save(1, handle: 'robots', body: '{% if %}');
 
         static::assertStringStartsWith(
-            "User-agent: *\nDisallow:\n",
+            "User-agent: *\nDisallow: /cpresources/\n",
             (string) $this->service()->serve(self::builtIn('robots'), self::site(), self::live()),
         );
     }

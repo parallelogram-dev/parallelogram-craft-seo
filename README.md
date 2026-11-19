@@ -78,7 +78,7 @@ Keys: `title`, `description`, `image` (an asset or an absolute URL), `canonical`
 - `robots`: `noindex, nofollow` everywhere but the live environment (Settings → Live environment, `production` by default), whatever a template or editor sets. Error pages (a 4xx or 5xx response, such as the 404 template) are `noindex` and have no canonical URL
 - The canonical URL: the element's URL with every query parameter removed except the allowed ones (`page` by default). Later pages of a paginated listing are canonical to themselves.
 - hreflang links to the element's versions in other sites, plus `x-default` to the primary site's version, when it is live in more than one site
-- Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale`, `og:image` with its size and alt text) and Twitter card tags (`summary_large_image` with an image, `summary` without)
+- Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale`, `og:image` with its size and alt text) and Twitter card tags (`summary_large_image` with an image, `summary` without). The sharing title is the page's title without the site's pattern, since `og:site_name` already names the site. In order of precedence: `seo.set('ogTitle', …)`, the SEO field's sharing title, `seo.set('title', …)`, then the page's title before the pattern
 - One `<script type="application/ld+json">` with the page's JSON-LD graph
 - In the live environment only: Google Consent Mode defaults and, for sites that don't use ParallelogramJS, each tracker's own snippet (see [Tracking](#tracking))
 
@@ -167,6 +167,8 @@ Templates can read the field's values as `entry.seo.texts.title`, `entry.seo.ima
 
 With Parallelogram Images installed and a `social` size set defined (1200×630, crop), its variant is used. Otherwise, or for an image it can't make, a 1200×630 Craft transform is generated. Both crop around the asset's focal point.
 
+`og:image:alt` and `twitter:image:alt` come from the asset's own alt text. Sites that keep alt text in a custom asset field instead can name it in Settings → Image alt text field (e.g. `altText`); it's used when the asset's own alt text is empty. Without either, the alt tags are left out.
+
 ### Index pages
 
 A profile can name the page that lists its pages, e.g. a Projects page above every project. It is an entry's UID or a URI relative to the site (`projects`), set in the profile form or as `indexPage` in project config. Breadcrumbs then run home page → index page → structure ancestors → page. The index page is taken from the most specific profile that names one (a section's before its entry type's), and is left out when it isn't live in the page's site or has no URL.
@@ -231,7 +233,7 @@ The plugin serves files from each site's root: robots.txt, humans.txt, llms.txt,
 
 | File | Default body |
 |---|---|
-| robots.txt | Allows everything and links the sitemap index (`Sitemap: {{ sitemapUrl }}`) |
+| robots.txt | Keeps crawlers out of `/cpresources/`, `/vendor/`, `/.env` and `/cache/`, allows everything else and links the sitemap index (`Sitemap: {{ sitemapUrl }}`) |
 | humans.txt | The site's name, URL and language |
 | llms.txt | A heading with the site's name, and its default description |
 | security.txt | None |
@@ -361,7 +363,7 @@ Pass the page's nonce before calling `seo()`: `{% do seo.nonce(cspNonce) %}`. It
 - **SEO → Tracking** (permission: *Edit tracking and consent defaults*): each site's tracker ids, whether ParallelogramJS loads them, and the Consent Mode defaults.
 - **SEO → Root files** (permission: *Edit site-root files*): each site's bodies, with a preview. Admins can also change where a file is served, its content type and, for files they added, its path, and add or remove files. These are project config changes, so only where admin changes are allowed.
 - **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties, index page and sitemap rules. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
-- **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, and the title and description lengths the SEO field's preview counts against.
+- **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, the image alt text field, and the title and description lengths the SEO field's preview counts against.
 
 ## Moving values between environments
 

@@ -115,7 +115,7 @@ final class RootFileSandboxTest extends TestCase
 
         static::assertSame(
             [
-                "User-agent: *\nDisallow:\n\nSitemap: https://example.test/sitemap.xml\n",
+                "User-agent: *\nDisallow: /cpresources/\nDisallow: /vendor/\nDisallow: /.env\nDisallow: /cache/\n\nSitemap: https://example.test/sitemap.xml\n",
                 "/* SITE */\nName: IF & Co\nURL: https://example.test/\nLanguage: en-AU\n",
                 "# IF & Co\n\n> Architecture <and> interiors.\n",
             ],

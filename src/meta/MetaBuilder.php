@@ -20,6 +20,10 @@ use function str_replace;
  * `noindex, nofollow`, even when a template sets it. An error page is
  * `noindex` and has no canonical URL.
  *
+ * The sharing title is, in order: the template's `ogTitle`, the editor's
+ * Open Graph title, the template's `title`, then the element's title before
+ * the site's pattern. `og:site_name` already names the site.
+ *
  * @api
  */
 final readonly class MetaBuilder
@@ -67,7 +71,11 @@ final readonly class MetaBuilder
                     subject: $page->language,
                 ),
                 new Share(
-                    $template->text('ogTitle') ?? $overrides->texts->ogTitle ?? $title,
+                    $template->text('ogTitle')
+                    ?? $overrides->texts->ogTitle
+                    ?? $template->text('title')
+                    ?? $element->facts->plainTitle
+                    ?? $title,
                     $template->text('ogDescription') ?? $overrides->texts->ogDescription ?? $description,
                     $this->image($template->image(), $element->image),
                 ),

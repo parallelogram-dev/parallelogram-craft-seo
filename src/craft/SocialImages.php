@@ -14,11 +14,15 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 use function is_object;
+use function trim;
 
 /**
  * Makes sharing images. When Parallelogram Images is installed and has the
  * social size set, its variant is used; otherwise a 1200×630 Craft
  * transform. Both crop around the asset's focal point.
+ *
+ * The image's alt text is the asset's own alt text, or, when that's empty,
+ * the value of the field the `imageAltField` setting names.
  *
  * @internal
  */
@@ -28,6 +32,7 @@ final readonly class SocialImages implements SocialImageSourceInterface
 
     public function __construct(
         private string $sizeSet,
+        private string $altField = '',
     ) {}
 
     private static function imageAsset(mixed $value): ?Asset
@@ -41,18 +46,6 @@ final readonly class SocialImages implements SocialImageSourceInterface
     }
 
     /**
-     * @throws InvalidConfigException
-     */
-    private static function transformed(Asset $asset): ?SocialImage
-    {
-        $url = $asset->getUrl(self::TRANSFORM, immediately: true);
-
-        return null === $url
-            ? null
-            : new SocialImage($url, $asset->getWidth(self::TRANSFORM), $asset->getHeight(self::TRANSFORM), $asset->alt);
-    }
-
-    /**
      * @throws InvalidConfigException When the transform can't be made.
      */
     #[Override]
@@ -60,7 +53,42 @@ final readonly class SocialImages implements SocialImageSourceInterface
     {
         $asset = self::imageAsset(Asset::find()->id($assetId)->one());
 
-        return null === $asset ? null : $this->variant($asset) ?? self::transformed($asset);
+        return null === $asset ? null : $this->variant($asset) ?? $this->transformed($asset);
+    }
+
+    /**
+     * The asset's alt text, or the alt field's value when it has none.
+     */
+    private function alt(Asset $asset): ?string
+    {
+        $alt = trim((string) $asset->alt);
+
+        if (
+            '' === $alt
+            && '' !== $this->altField
+            && null !== $asset->getFieldLayout()?->getFieldByHandle($this->altField)
+        ) {
+            $alt = trim(Read::string(ArrayHelper::getValue($asset, key: $this->altField)));
+        }
+
+        return '' === $alt ? null : $alt;
+    }
+
+    /**
+     * @throws InvalidConfigException
+     */
+    private function transformed(Asset $asset): ?SocialImage
+    {
+        $url = $asset->getUrl(self::TRANSFORM, immediately: true);
+
+        return null === $url
+            ? null
+            : new SocialImage(
+                $url,
+                $asset->getWidth(self::TRANSFORM),
+                $asset->getHeight(self::TRANSFORM),
+                $this->alt($asset),
+            );
     }
 
     /**
@@ -87,7 +115,7 @@ final readonly class SocialImages implements SocialImageSourceInterface
                 $url,
                 Read::int(ArrayHelper::getValue($sources, key: 'size.width')),
                 Read::int(ArrayHelper::getValue($sources, key: 'size.height')),
-                $asset->alt,
+                $this->alt($asset),
             );
     }
 }

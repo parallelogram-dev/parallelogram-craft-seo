@@ -22,7 +22,8 @@ use function str_contains;
 
 /**
  * Sharing images, with Parallelogram Images (installed in the sandbox) and
- * with Craft transforms. The test volume has no public URLs, so transform
+ * with Craft transforms. The test volume's Placeholder field stands in for
+ * an alt text field, so the stand-in alt text is a colour. The test volume has no public URLs, so transform
  * URLs come from an event handler, the way a CDN plugin would provide them.
  *
  * @internal
@@ -129,6 +130,29 @@ final class SocialImagesTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function readsAltTextFromTheAssetThenTheAltField(): void
+    {
+        self::configureImages();
+        $own     = $this->withAlt($this->makeImage(), alt: 'A church, now a home', field: '#abcdef');
+        $fielded = $this->withAlt($this->makeImage(), alt: null, field: '#336699');
+        $empty   = $this->makeImage();
+
+        static::assertSame(
+            ['A church, now a home', '#336699', null, null, null],
+            [
+                (new SocialImages('social', altField: 'placeholder'))->image((int) $own->id)?->alt,
+                (new SocialImages('social', altField: 'placeholder'))->image((int) $fielded->id)?->alt,
+                (new SocialImages('social', altField: 'placeholder'))->image((int) $empty->id)?->alt,
+                (new SocialImages('social', altField: 'notOnTheLayout'))->image((int) $fielded->id)?->alt,
+                (new SocialImages('social'))->image((int) $fielded->id)?->alt,
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function usesATransformWhileImagesIsOff(): void
     {
         Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
@@ -193,5 +217,21 @@ final class SocialImagesTest extends TestCase
         Event::off(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
         Craft::$app->getPlugins()->getPlugin('p-images')?->setSettings($this->imagesSettings);
         $this->tearDownCraft();
+    }
+
+    /**
+     * Saves alt text on the asset and in the Placeholder field.
+     *
+     * @throws Throwable
+     */
+    private function withAlt(Asset $created, ?string $alt, string $field): Asset
+    {
+        $asset = Craft::$app->getAssets()->getAssetById((int) $created->id);
+        static::assertInstanceOf(Asset::class, $asset);
+        $asset->alt = $alt;
+        $asset->setFieldValue('placeholder', $field);
+        static::assertTrue(Craft::$app->getElements()->saveElement($asset));
+
+        return $asset;
     }
 }

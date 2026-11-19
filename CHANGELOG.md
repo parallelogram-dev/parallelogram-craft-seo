@@ -26,6 +26,9 @@
 - Untitled related elements, such as Matrix blocks, read as the text of their fields, and a step without an index joins every block (`Step::$indexed`).
 - Error pages (4xx and 5xx responses) are `noindex` with no canonical URL.
 - A title that fell back to the site name skips the title pattern, so it isn't repeated.
+- Sharing titles (`og:title`, `twitter:title`) are the page's title without the site's pattern.
+- `og:image:alt` and `twitter:image:alt` fall back to an asset field named by the new Image alt text field setting when the asset has no alt text of its own.
+- The default robots.txt keeps crawlers out of `/cpresources/`, `/vendor/`, `/.env` and `/cache/`.
 - Sitemaps cached with Craft's query tags, the site's tag and their profiles' tags, keyed by project config's modification time.
 - The sitemaps as a craft-kit URL provider, for Parallelogram Cache's warming, and `SitemapService::indexUrl()` for robots.txt.
 - The organisation's logo cached with its asset's tag instead of being looked up on every page.

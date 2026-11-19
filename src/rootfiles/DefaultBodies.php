@@ -30,7 +30,10 @@ final class DefaultBodies
 
     public const string ROBOTS = <<<'TWIG'
         User-agent: *
-        Disallow:
+        Disallow: /cpresources/
+        Disallow: /vendor/
+        Disallow: /.env
+        Disallow: /cache/
 
         Sitemap: {{ sitemapUrl }}
 

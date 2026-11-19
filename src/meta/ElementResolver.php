@@ -62,7 +62,7 @@ final readonly class ElementResolver
                 ]) ?? $description,
             null === $imageId ? null : $this->images->image($imageId),
             $override,
-            new ElementFacts($input->source->links, $this->entity($input, $name ?? $title, $description)),
+            new ElementFacts($input->source->links, $this->entity($input, $name ?? $title, $description), $title),
         );
     }
 

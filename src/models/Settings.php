@@ -29,6 +29,13 @@ final class Settings extends Model
     public int $descriptionLimit = 155;
 
     /**
+     * The handle of an asset field holding alt text, used for a sharing
+     * image whose asset has no alt text of its own. Empty to use only the
+     * asset's own alt text.
+     */
+    public string $imageAltField = '';
+
+    /**
      * The environment (`CRAFT_ENVIRONMENT`) where pages may be indexed.
      * Everywhere else robots is `noindex, nofollow`. Accepts an environment
      * variable, e.g. `$SEO_LIVE_ENVIRONMENT`.
@@ -73,7 +80,7 @@ final class Settings extends Model
     {
         return [
             [['liveEnvironment', 'socialSizeSet'], 'required'],
-            [['canonicalParams', 'liveEnvironment', 'socialSizeSet'], 'string'],
+            [['canonicalParams', 'imageAltField', 'liveEnvironment', 'socialSizeSet'], 'string'],
             [['xDefault'], 'boolean'],
             [['titleLimit', 'descriptionLimit'], 'integer', 'min' => 1],
         ];

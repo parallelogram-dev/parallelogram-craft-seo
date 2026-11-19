@@ -189,6 +189,18 @@ final class ElementResolverTest extends TestCase
     }
 
     #[Test]
+    public function keepsTheTitleBeforeThePatternForSharing(): void
+    {
+        $profile = ProfileFactory::chains(['seoTitle', 'title'], ['summary']);
+        $fields  = new ArrayFields(['title' => 'Church House']);
+        $site    = new SiteValues('IF', patterns: new Patterns('{title} – {siteName}', '{description}'));
+
+        $resolved = self::resolver()->resolve(new ElementInput($site, new ElementSource(null, $fields), $profile));
+
+        static::assertSame('Church House', $resolved->facts->plainTitle);
+    }
+
+    #[Test]
     public function letsTheEditorOverrideTheFallbacks(): void
     {
         $overrides = new OverrideValues(new Texts('Custom title', 'Custom description'), imageId: 7);

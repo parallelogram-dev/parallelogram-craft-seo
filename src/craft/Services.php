@@ -81,7 +81,7 @@ final class Services
     public static function seo(Settings $settings): SeoService
     {
         $app       = Craft::$app;
-        $images    = new SocialImages($settings->socialSizeSet);
+        $images    = new SocialImages($settings->socialSizeSet, $settings->imageAltField);
         $collector = new CraftTagCollector($app->getElements());
         $cache     = new TaggedCache(new YiiTaggedStore(self::cache(), keyPrefix: 'p-seo:'), $collector);
 

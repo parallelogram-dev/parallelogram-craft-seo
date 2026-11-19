@@ -235,6 +235,27 @@ final class MetaBuilderTest extends TestCase
     }
 
     #[Test]
+    public function sharesATitleTheTemplateSet(): void
+    {
+        $template = new TemplateOverrides();
+        $template->set('title', value: 'Set by the template');
+        $element = new ResolvedElement('Church House | IF', facts: new ElementFacts(plainTitle: 'Church House'));
+
+        static::assertSame(
+            'Set by the template',
+            self::build($element, self::live(), $template)->openGraph->share->title,
+        );
+    }
+
+    #[Test]
+    public function sharesTheTitleBeforeThePattern(): void
+    {
+        $element = new ResolvedElement('Church House | IF', facts: new ElementFacts(plainTitle: 'Church House'));
+
+        static::assertSame('Church House', self::build($element, self::live())->openGraph->share->title);
+    }
+
+    #[Test]
     public function usesTheEditorsCanonicalSharingTextAndIndexing(): void
     {
         $overrides = new OverrideValues(
