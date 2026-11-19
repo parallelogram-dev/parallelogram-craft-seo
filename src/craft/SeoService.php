@@ -10,6 +10,7 @@ use parallelogram\seo\meta\Meta;
 use parallelogram\seo\meta\MetaBuilder;
 use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\PageContext;
+use parallelogram\seo\meta\ResolvedElement;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\values\SiteValuesRepositoryInterface;
 use yii\base\InvalidConfigException;
@@ -88,5 +89,16 @@ final readonly class SeoService
             $page,
             new TemplateOverrides(),
         );
+    }
+
+    /**
+     * An element's cached meta for a site, before the request and any
+     * template's overrides, as llms.txt lists it.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function resolved(ElementInterface $element, int $siteId): ResolvedElement
+    {
+        return $this->elements->resolve($element, $this->values->forSite($siteId));
     }
 }

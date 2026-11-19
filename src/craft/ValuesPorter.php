@@ -7,6 +7,9 @@ namespace parallelogram\seo\craft;
 use craft\models\Site;
 use InvalidArgumentException;
 use JsonException;
+use parallelogram\seo\rootfiles\RootFileBodiesInterface;
+use parallelogram\seo\rootfiles\RootFileEditor;
+use parallelogram\seo\rootfiles\RootFileTransfer;
 use parallelogram\seo\values\SiteValuesEditor;
 use parallelogram\seo\values\SiteValuesRepositoryInterface;
 use parallelogram\seo\values\ValuesTransfer;
@@ -25,6 +28,8 @@ final readonly class ValuesPorter
         private array $sites,
         private SiteValuesRepositoryInterface $repository,
         private SiteValuesEditor $editor,
+        private RootFileBodiesInterface $bodies,
+        private RootFileEditor $rootFiles,
     ) {}
 
     /**
@@ -33,16 +38,19 @@ final readonly class ValuesPorter
     public function export(): string
     {
         $values = [];
+        $bodies = [];
 
         foreach ($this->sites as $site) {
             $values[(string) $site->handle] = $this->repository->forSite((int) $site->id);
+            $bodies[(string) $site->handle] = $this->bodies->forSite((int) $site->id);
         }
 
-        return ValuesTransfer::export($values);
+        return ValuesTransfer::export($values, $bodies);
     }
 
     /**
-     * Saves the values of each site in the export that exists here.
+     * Saves the values and root-file bodies of each site in the export that
+     * exists here. Bodies the export doesn't mention are left alone.
      *
      * @return list<string> Handles in the export that match no site here, and were skipped.
      *
@@ -51,6 +59,7 @@ final readonly class ValuesPorter
     public function import(string $json): array
     {
         $skipped = [];
+        $bodies  = RootFileTransfer::fromExport($json);
 
         foreach (ValuesTransfer::import($json) as $handle => $values) {
             $site = $this->site($handle);
@@ -62,6 +71,10 @@ final readonly class ValuesPorter
             }
 
             $this->editor->save((int) $site->id, $values);
+
+            foreach ($bodies[$handle] ?? [] as $file => $body) {
+                $this->rootFiles->save((int) $site->id, $file, $body);
+            }
         }
 
         return $skipped;

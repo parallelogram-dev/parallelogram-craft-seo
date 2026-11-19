@@ -25,6 +25,8 @@ use const JSON_UNESCAPED_UNICODE;
  *
  * Default image IDs are carried as they are, so they only point at the same
  * image where the asset IDs match (a database copied from production does).
+ * Each site's saved root-file bodies travel with it under `rootFiles`, by
+ * file handle; an empty body means the site doesn't serve that file.
  *
  * @api
  */
@@ -33,16 +35,32 @@ final class ValuesTransfer
     public const int VERSION = 1;
 
     /**
+     * @throws InvalidArgumentException When the text isn't valid JSON.
+     */
+    public static function decode(string $json): mixed
+    {
+        try {
+            return json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException(
+                "The file isn't valid JSON: {$exception->getMessage()}",
+                previous: $exception,
+            );
+        }
+    }
+
+    /**
      * @param array<string, SiteValues> $sites Values by site handle.
+     * @param array<string, array<string, string>> $rootFiles Saved root-file bodies by site handle, then file handle.
      *
      * @throws JsonException When a value can't be encoded.
      */
-    public static function export(array $sites): string
+    public static function export(array $sites, array $rootFiles = []): string
     {
         $data = [];
 
         foreach ($sites as $handle => $values) {
-            $data[$handle] = $values->toArray();
+            $data[$handle] = $values->toArray() + ['rootFiles' => $rootFiles[$handle] ?? []];
         }
 
         return json_encode(
@@ -76,20 +94,5 @@ final class ValuesTransfer
         }
 
         return $sites;
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    private static function decode(string $json): mixed
-    {
-        try {
-            return json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new InvalidArgumentException(
-                "The file isn't valid JSON: {$exception->getMessage()}",
-                previous: $exception,
-            );
-        }
     }
 }

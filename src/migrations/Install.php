@@ -8,12 +8,13 @@ use Craft;
 use craft\db\Migration;
 use craft\db\Table;
 use Override;
+use parallelogram\seo\craft\DbRootFileBodies;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\craft\ProfileConfig;
 
 /**
- * Creates the site values table. Uninstalling drops it and removes the
- * plugin's profiles from project config.
+ * Creates the site values and root-file bodies tables. Uninstalling drops
+ * them and removes the plugin's profiles and root files from project config.
  *
  * @internal
  */
@@ -22,6 +23,7 @@ final class Install extends Migration
     #[Override]
     public function safeDown(): bool
     {
+        $this->dropTableIfExists(DbRootFileBodies::TABLE);
         $this->dropTableIfExists(DbSiteValuesRepository::TABLE);
         Craft::$app->getProjectConfig()->remove(ProfileConfig::ROOT, message: 'Uninstall Parallelogram SEO');
 
@@ -31,8 +33,35 @@ final class Install extends Migration
     #[Override]
     public function safeUp(): bool
     {
+        $this->createSiteValues();
+        $this->createRootFiles();
+
+        return true;
+    }
+
+    private function createRootFiles(): void
+    {
+        if ($this->db->tableExists(DbRootFileBodies::TABLE)) {
+            return;
+        }
+
+        $this->createTable(DbRootFileBodies::TABLE, [
+            'id'          => $this->primaryKey(),
+            'siteId'      => $this->integer()->notNull(),
+            'handle'      => $this->string(64)->notNull(),
+            'body'        => $this->mediumText()->notNull(),
+            'dateCreated' => $this->dateTime()->notNull(),
+            'dateUpdated' => $this->dateTime()->notNull(),
+            'uid'         => $this->uid(),
+        ]);
+        $this->createIndex(null, DbRootFileBodies::TABLE, ['siteId', 'handle'], unique: true);
+        $this->addForeignKey(null, DbRootFileBodies::TABLE, ['siteId'], Table::SITES, ['id'], delete: 'CASCADE');
+    }
+
+    private function createSiteValues(): void
+    {
         if ($this->db->tableExists(DbSiteValuesRepository::TABLE)) {
-            return true;
+            return;
         }
 
         $this->createTable(DbSiteValuesRepository::TABLE, [
@@ -59,7 +88,5 @@ final class Install extends Migration
             ['id'],
             delete: 'SET NULL',
         );
-
-        return true;
     }
 }

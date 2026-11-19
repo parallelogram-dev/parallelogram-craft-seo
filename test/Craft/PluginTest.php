@@ -46,11 +46,14 @@ final class PluginTest extends TestCase
 
         static::assertSame(
             [
-                'p-seo'                        => 'p-seo/values/edit',
-                'p-seo/values/<site:{handle}>' => 'p-seo/values/edit',
-                'p-seo/profiles'               => 'p-seo/profiles/index',
-                'p-seo/profiles/new'           => 'p-seo/profiles/edit',
-                'p-seo/profiles/<uid:{uid}>'   => 'p-seo/profiles/edit',
+                'p-seo'                                              => 'p-seo/values/edit',
+                'p-seo/values/<site:{handle}>'                       => 'p-seo/values/edit',
+                'p-seo/profiles'                                     => 'p-seo/profiles/index',
+                'p-seo/profiles/new'                                 => 'p-seo/profiles/edit',
+                'p-seo/profiles/<uid:{uid}>'                         => 'p-seo/profiles/edit',
+                'p-seo/root-files'                                   => 'p-seo/root-file-pages/index',
+                'p-seo/root-files/<site:{handle}>'                   => 'p-seo/root-file-pages/index',
+                'p-seo/root-files/<site:{handle}>/<handle:{handle}>' => 'p-seo/root-file-pages/edit',
             ],
             $event->rules,
         );
@@ -125,7 +128,7 @@ final class PluginTest extends TestCase
         $this->setUpCpRequest();
         $admin = $this->plugin()->getCpNavItem();
 
-        static::assertSame([[], ['values', 'profiles']], [
+        static::assertSame([[], ['values', 'rootFiles', 'profiles']], [
             $guest['subnav'] ?? null,
             array_keys(Read::array($admin['subnav'] ?? null)),
         ]);

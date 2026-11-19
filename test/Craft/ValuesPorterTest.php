@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace parallelogram\seo\test\Craft;
 
 use Override;
+use parallelogram\seo\craft\DbRootFileBodies;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\craft\ValuesPorter;
@@ -27,6 +28,20 @@ use Throwable;
 final class ValuesPorterTest extends TestCase
 {
     use UsesCraftAppTrait;
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function carriesEachSitesRootFileBodies(): void
+    {
+        (new DbRootFileBodies())->save(1, handle: 'ads', body: 'google.com, pub-1, DIRECT');
+        $json = Services::porter()->export();
+        (new DbRootFileBodies())->reset(1, handle: 'ads');
+        Services::porter()->import($json);
+
+        static::assertSame(['ads' => 'google.com, pub-1, DIRECT'], (new DbRootFileBodies())->forSite(1));
+    }
 
     /**
      * @throws Throwable

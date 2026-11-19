@@ -26,3 +26,7 @@
 - Sitemaps cached with Craft's query tags, the site's tag and their profiles' tags, keyed by project config's modification time.
 - The sitemaps as a craft-kit URL provider, for Parallelogram Cache's warming, and `SitemapService::indexUrl()` for robots.txt.
 - The organisation's logo cached with its asset's tag instead of being looked up on every page.
+- Root files: robots.txt, humans.txt, llms.txt, `/.well-known/security.txt` and ads.txt served from each site's root, with default bodies for the first three, and more files added by admins. Paths, content types and environments are kept in project config; each site's Twig body is kept in the database, travels with the values export and import, and is edited under **SEO → Root files** with a preview.
+- Root-file bodies render in a strict Twig sandbox with a short allowlist of tags, filters, functions and tests, and `craft.entries()` for listing a section's indexable pages in llms.txt.
+- robots.txt disallows everything outside the live environment.
+- Rendered root files cached with the site's, the file's and the listed entries' tags; editing a body purges only that file on that site.

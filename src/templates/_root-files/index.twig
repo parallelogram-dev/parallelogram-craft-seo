@@ -1,0 +1,102 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = 'Root files'|t('p-seo') %}
+{% set selectedSubnavItem = 'rootFiles' %}
+{% set canChangeFiles = currentUser.admin and craft.app.config.general.allowAdminChanges %}
+
+{% block content %}
+    {% if craft.app.isMultiSite %}
+        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
+            {% for other in craft.app.sites.allSites %}
+                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/root-files/' ~ other.handle) }}">{{ other.name }}</a>
+            {% endfor %}
+        </nav>
+        <hr>
+    {% endif %}
+
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'File'|t('p-seo') }}</th>
+                <th scope="col">{{ 'Body'|t('p-seo') }}</th>
+                <th scope="col">{{ 'Served in'|t('p-seo') }}</th>
+                <th scope="col">{{ 'Content type'|t('p-seo') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in files %}
+                {% set file = row.file %}
+                <tr>
+                    <th scope="row">
+                        <a href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}"><code>/{{ file.path }}</code></a>
+                        {% if row.shadowed %}
+                            <p class="warning">{{ 'A file at this path in the web root is served instead. Delete it to serve this one.'|t('p-seo') }}</p>
+                        {% endif %}
+                    </th>
+                    <td>
+                        {% if bodies[file.handle] is defined %}
+                            {{ bodies[file.handle]|trim is empty ? 'Empty: not served'|t('p-seo') : 'This site’s own'|t('p-seo') }}
+                        {% elseif file.defaultBody|trim is not empty %}
+                            {{ 'Default'|t('p-seo') }}
+                        {% else %}
+                            {{ 'None: not served'|t('p-seo') }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ file.environments is empty ? 'Nowhere'|t('p-seo') : file.environments|join(', ') }}
+                        {% if not file.isServedIn(env) %}<span class="light">({{ 'not here'|t('p-seo') }})</span>{% endif %}
+                    </td>
+                    <td><code>{{ file.contentType }}</code></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if canChangeFiles %}
+        <hr>
+        <h2>{{ 'Add a root file'|t('p-seo') }}</h2>
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('p-seo/root-file-config/save') }}
+            {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+
+            {{ forms.textField({
+                label: 'Handle'|t('p-seo'),
+                instructions: 'Starts with a letter; letters, numbers, `-` and `_`.'|t('p-seo'),
+                id: 'handle',
+                name: 'handle',
+                code: true,
+                required: true,
+            }) }}
+
+            {{ forms.textField({
+                label: 'Path'|t('p-seo'),
+                instructions: 'Relative to the site root, e.g. `.well-known/assetlinks.json`.'|t('p-seo'),
+                id: 'path',
+                name: 'path',
+                code: true,
+                required: true,
+            }) }}
+
+            {{ forms.textField({
+                label: 'Content type'|t('p-seo'),
+                id: 'contentType',
+                name: 'contentType',
+                value: 'text/plain; charset=UTF-8',
+                code: true,
+            }) }}
+
+            {{ forms.textField({
+                label: 'Environments'|t('p-seo'),
+                instructions: 'Comma-separated environment names, or `*` for all.'|t('p-seo'),
+                id: 'environments',
+                name: 'environments',
+                value: '*',
+                code: true,
+            }) }}
+
+            <button type="submit" class="btn submit">{{ 'Add file'|t('p-seo') }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

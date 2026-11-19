@@ -18,6 +18,8 @@ use craft\web\View;
 use Override;
 use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
+use parallelogram\seo\craft\RootFileRoutes;
+use parallelogram\seo\craft\RootFileServices;
 use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\craft\SitemapRoutes;
@@ -77,11 +79,14 @@ final class Plugin extends BasePlugin
 
     public static function registerCpRoutes(RegisterUrlRulesEvent $event): void
     {
-        $event->rules['p-seo']                        = 'p-seo/values/edit';
-        $event->rules['p-seo/values/<site:{handle}>'] = 'p-seo/values/edit';
-        $event->rules['p-seo/profiles']               = 'p-seo/profiles/index';
-        $event->rules['p-seo/profiles/new']           = 'p-seo/profiles/edit';
-        $event->rules['p-seo/profiles/<uid:{uid}>']   = 'p-seo/profiles/edit';
+        $event->rules['p-seo']                                              = 'p-seo/values/edit';
+        $event->rules['p-seo/values/<site:{handle}>']                       = 'p-seo/values/edit';
+        $event->rules['p-seo/profiles']                                     = 'p-seo/profiles/index';
+        $event->rules['p-seo/profiles/new']                                 = 'p-seo/profiles/edit';
+        $event->rules['p-seo/profiles/<uid:{uid}>']                         = 'p-seo/profiles/edit';
+        $event->rules['p-seo/root-files']                                   = 'p-seo/root-file-pages/index';
+        $event->rules['p-seo/root-files/<site:{handle}>']                   = 'p-seo/root-file-pages/index';
+        $event->rules['p-seo/root-files/<site:{handle}>/<handle:{handle}>'] = 'p-seo/root-file-pages/edit';
     }
 
     public static function registerPermissions(RegisterUserPermissionsEvent $event): void
@@ -121,6 +126,10 @@ final class Plugin extends BasePlugin
             $subnav['values'] = ['label' => 'Site values', 'url' => 'p-seo'];
         }
 
+        if ($user->checkPermission(self::PERMISSION_EDIT_ROOT_FILES)) {
+            $subnav['rootFiles'] = ['label' => 'Root files', 'url' => 'p-seo/root-files'];
+        }
+
         if ($user->getIsAdmin()) {
             $subnav['profiles'] = ['label' => 'Profiles', 'url' => 'p-seo/profiles'];
         }
@@ -134,6 +143,8 @@ final class Plugin extends BasePlugin
         parent::init();
 
         Services::profiles()->register();
+        RootFileServices::config()->register();
+        (new RootFileRoutes(RootFileServices::config(...)))->register();
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, [self::class, 'registerCpRoutes']);
         Event::on(
             Fields::class,

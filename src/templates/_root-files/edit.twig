@@ -1,0 +1,117 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = '/' ~ file.path %}
+{% set selectedSubnavItem = 'rootFiles' %}
+{% set crumbs = [{ label: 'Root files'|t('p-seo'), url: cpUrl('p-seo/root-files/' ~ site.handle) }] %}
+{% set canChangeFiles = currentUser.admin and craft.app.config.general.allowAdminChanges %}
+
+{% block content %}
+    {% if shadowed %}
+        <p class="warning">{{ 'A file at this path in the web root is served instead of this one. Delete it from the server to serve this body.'|t('p-seo') }}</p>
+    {% endif %}
+
+    {% if file.handle == 'robots' %}
+        <p class="notice">{{ 'Outside the live environment robots.txt always disallows everything, whatever this body says.'|t('p-seo') }}</p>
+    {% endif %}
+
+    <form method="post" accept-charset="UTF-8" id="p-seo-root-file">
+        {{ csrfInput() }}
+        {{ actionInput('p-seo/root-file-bodies/save') }}
+        {{ redirectInput('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}
+        {{ hiddenInput('siteId', site.id) }}
+        {{ hiddenInput('handle', file.handle) }}
+
+        {{ forms.textareaField({
+            label: 'Body for {site}'|t('p-seo', { site: site.name }),
+            instructions: 'Twig in a sandbox. Use `siteName`, `description`, `sitemapUrl`, `site.name`, `site.url`, `site.handle`, `site.language`, and `craft.entries(\'section\', limit)` for a section’s pages (each has `title`, `url`, `description`, `updated`). Leave it empty to stop serving the file on this site.'|t('p-seo'),
+            id: 'body',
+            name: 'body',
+            value: body,
+            rows: 16,
+            code: true,
+        }) }}
+
+        <div class="buttons">
+            <button type="submit" class="btn submit">{{ 'Save'|t('app') }}</button>
+            <button type="button" class="btn" id="p-seo-root-file-preview">{{ 'Preview'|t('p-seo') }}</button>
+            {% if saved and file.defaultBody|trim is not empty %}
+                <button type="submit" class="btn" name="reset" value="1">{{ 'Use the default'|t('p-seo') }}</button>
+            {% elseif saved %}
+                <button type="submit" class="btn" name="reset" value="1">{{ 'Forget this site’s body'|t('p-seo') }}</button>
+            {% endif %}
+        </div>
+    </form>
+
+    <pre id="p-seo-root-file-output" class="code" hidden></pre>
+
+    {% if canChangeFiles %}
+        <hr>
+        <h2>{{ 'Where it’s served'|t('p-seo') }}</h2>
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('p-seo/root-file-config/save') }}
+            {{ redirectInput('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}
+            {{ hiddenInput('handle', file.handle) }}
+
+            {% if builtIn %}
+                {{ hiddenInput('path', file.path) }}
+            {% else %}
+                {{ forms.textField({
+                    label: 'Path'|t('p-seo'),
+                    id: 'path',
+                    name: 'path',
+                    value: file.path,
+                    code: true,
+                }) }}
+            {% endif %}
+
+            {{ forms.textField({
+                label: 'Content type'|t('p-seo'),
+                id: 'contentType',
+                name: 'contentType',
+                value: file.contentType,
+                code: true,
+            }) }}
+
+            {{ forms.textField({
+                label: 'Environments'|t('p-seo'),
+                instructions: 'Comma-separated environment names, or `*` for all. Empty serves it nowhere.'|t('p-seo'),
+                id: 'environments',
+                name: 'environments',
+                value: file.environments|join(', '),
+                code: true,
+            }) }}
+
+            <div class="buttons">
+                <button type="submit" class="btn submit">{{ 'Save'|t('app') }}</button>
+            </div>
+        </form>
+
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('p-seo/root-file-config/delete') }}
+            {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+            {{ hiddenInput('handle', file.handle) }}
+            <button type="submit" class="btn">{{ builtIn ? 'Restore as shipped'|t('p-seo') : 'Remove file'|t('p-seo') }}</button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% js %}
+    (function () {
+        var button = document.getElementById('p-seo-root-file-preview');
+        var output = document.getElementById('p-seo-root-file-output');
+        var form = document.getElementById('p-seo-root-file');
+
+        button.addEventListener('click', function () {
+            Craft.sendActionRequest('POST', 'p-seo/root-file-bodies/preview', {
+                data: { siteId: form.elements.siteId.value, body: form.elements.body.value }
+            }).then(function (response) {
+                output.hidden = false;
+                output.textContent = response.data.error ? response.data.error : response.data.output;
+                output.classList.toggle('error', Boolean(response.data.error));
+            });
+        });
+    })();
+{% endjs %}

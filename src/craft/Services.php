@@ -28,9 +28,38 @@ use function is_callable;
  */
 final class Services
 {
+    public static function cache(): CacheInterface
+    {
+        $cache = Craft::$app->getCache();
+        assert(null !== $cache, description: 'Craft always configures a cache component.');
+
+        return $cache;
+    }
+
     public static function editor(): SiteValuesEditor
     {
         return new SiteValuesEditor(new DbSiteValuesRepository(), new CraftInvalidator(self::cache()));
+    }
+
+    /**
+     * The condition that leaves out elements whose SEO field opts them out of
+     * sitemaps or indexing, or null when no layout has the field.
+     *
+     * @return array<array-key, mixed>|null
+     */
+    public static function exclusion(): ?array
+    {
+        $app     = Craft::$app;
+        $extract = [$app->getDb()->getQueryBuilder(), 'jsonExtract'];
+        assert(is_callable($extract), description: "Craft's MySQL and Postgres query builders read JSON paths.");
+
+        return (new SitemapExclusions(
+            array_values($app->getFields()->getAllLayouts()),
+            /**
+             * @param list<string> $path
+             */
+            static fn(array $path): string => Read::string($extract('elements_sites.content', $path)),
+        ))->condition();
     }
 
     public static function porter(): ValuesPorter
@@ -39,6 +68,8 @@ final class Services
             array_values(Craft::$app->getSites()->getAllSites()),
             new DbSiteValuesRepository(),
             self::editor(),
+            new DbRootFileBodies(),
+            RootFileServices::editor(),
         );
     }
 
@@ -80,11 +111,9 @@ final class Services
     public static function sitemaps(Settings $settings): SitemapService
     {
         $app       = Craft::$app;
-        $extract   = [$app->getDb()->getQueryBuilder(), 'jsonExtract'];
         $profiles  = self::profiles()->all();
         $collector = new CraftTagCollector($app->getElements());
         $sites     = array_values($app->getSites()->getAllSites());
-        assert(is_callable($extract), description: "Craft's MySQL and Postgres query builders read JSON paths.");
 
         return new SitemapService(
             new SitemapGroups(
@@ -93,13 +122,7 @@ final class Services
                 $profiles,
             ),
             new SitemapEntries(
-                (new SitemapExclusions(
-                    array_values($app->getFields()->getAllLayouts()),
-                    /**
-                     * @param list<string> $path
-                     */
-                    static fn(array $path): string => Read::string($extract('elements_sites.content', $path)),
-                ))->condition(),
+                self::exclusion(),
                 $profiles,
                 new SitemapAlternates($sites, $settings->xDefault),
                 new SitemapImages($profiles, new FieldOverrides()),
@@ -109,14 +132,6 @@ final class Services
             $collector,
             Read::scalar($app->getProjectConfig()->get('dateModified')),
         );
-    }
-
-    private static function cache(): CacheInterface
-    {
-        $cache = Craft::$app->getCache();
-        assert(null !== $cache, description: 'Craft always configures a cache component.');
-
-        return $cache;
     }
 
     private static function view(): View

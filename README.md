@@ -224,22 +224,89 @@ Sitemaps are built on request and held in the data cache with Craft's tags for t
 
 The sitemaps are also a craft-kit URL provider: `UrlProviders::collect()->urlsForSite($siteId)` lists every page in them, which Parallelogram Cache uses to warm the site.
 
+## Root files
+
+The plugin serves files from each site's root: robots.txt, humans.txt, llms.txt, `/.well-known/security.txt` and ads.txt ship built in, and admins can add more (app-ads.txt, `.well-known/assetlinks.json` and so on). Each file's path, content type and the environments that serve it are structure, kept in project config under `pSeo.rootFiles`, so they deploy with the code. Each site's body is an editor value in the database.
+
+| File | Default body |
+|---|---|
+| robots.txt | Allows everything and links the sitemap index (`Sitemap: {{ sitemapUrl }}`) |
+| humans.txt | The site's name, URL and language |
+| llms.txt | A heading with the site's name, and its default description |
+| security.txt | None |
+| ads.txt | None |
+
+A file is served when its environments include the current one (`*` means every environment) and the site's body, or the default it falls back to, isn't empty. Otherwise it's a 404. Saving an empty body stops a site serving a file; **Use the default** forgets the site's body. Served files have `Cache-Control: public, max-age=3600`.
+
+**Outside the live environment robots.txt always disallows everything**, whatever its body or environments say:
+
+```
+User-agent: *
+Disallow: /
+```
+
+### Remove physical files
+
+The web server serves a real file in the web root before PHP runs, so a `web/robots.txt` (or any other root file) left over from before hides the plugin's version. Delete them. The **Root files** page warns when it finds one.
+
+### Writing bodies
+
+Bodies are Twig, rendered in a strict sandbox of their own, not Craft's Twig environment, and printed as plain text without escaping. They can use:
+
+- `siteName`: the SEO site name, or the site's own name
+- `description`: the site's default description
+- `sitemapUrl`: the sitemap index's URL
+- `site.name`, `site.handle`, `site.url`, `site.language`
+- `craft.entries('section', limit)`: the section's live entries with URLs, leaving out any whose SEO field asks for `noindex` or sitemap exclusion, each with `title`, `url`, `description` (from the SEO cascade) and `updated` (ISO 8601). `limit` defaults to 100 and is capped at 500.
+
+```twig
+# {{ siteName }}
+
+> {{ description }}
+
+## Projects
+{% for entry in craft.entries('projects', 50) %}
+- [{{ entry.title }}]({{ entry.url }}){% if entry.description %}: {{ entry.description }}{% endif %}
+
+{% endfor %}
+```
+
+Everything else is refused when the body is rendered:
+
+| Allowed | |
+|---|---|
+| Tags | `if`, `for`, `set` |
+| Filters | `capitalize`, `date`, `default`, `e`, `escape`, `first`, `join`, `last`, `length`, `lower`, `replace`, `slice`, `trim`, `upper` |
+| Functions | `date`, `max`, `min`, `range` |
+| Tests | `defined`, `divisible by`, `empty`, `even`, `iterable`, `none`, `null`, `odd`, `same as` |
+| Methods | `craft.entries()` only |
+| Properties | None on objects; the variables above are plain values |
+
+So `include`, `extends`, `import`, macros, `map`/`filter`/`sort` with callables, `constant()`, `source()`, `attribute()` and raw output all fail. A body is only saved once it renders; **Preview** shows the output or the error first.
+
+If a saved body fails when it's served (an entry it lists breaks it, say), dev mode shows the error. Otherwise the error is logged and the file's default body is served instead, or nothing if the file has no default or the default was what failed.
+
+### Caching root files
+
+Rendered files are cached with the site's tag, the file's tags and the tags of any entries `craft.entries()` listed. Saving or resetting a body purges only that file on that site. Changing a file's project config entry, including on deploy, purges it on every site. Saving site values purges the whole site, root files included.
+
 ## Control panel
 
 - **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, the patterns, and the organisation (type, name, logo, profiles elsewhere and site search URL), per site.
+- **SEO → Root files** (permission: *Edit site-root files*): each site's bodies, with a preview. Admins can also change where a file is served, its content type and, for files they added, its path, and add or remove files. These are project config changes, so only where admin changes are allowed.
 - **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties, index page and sitemap rules. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
 - **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, and the title and description lengths the SEO field's preview counts against.
 
 ## Moving values between environments
 
-Site values are database content, so they don't deploy with project config. Move them as JSON, matched by site handle:
+Site values and root-file bodies are database content, so they don't deploy with project config. Move them as JSON, matched by site handle:
 
 ```bash
 php craft p-seo/values/export values.json
 php craft p-seo/values/import values.json
 ```
 
-Default image and logo IDs are carried as they are, so they only point at the same image where asset IDs match.
+Default image and logo IDs are carried as they are, so they only point at the same image where asset IDs match. Each site's saved root-file bodies travel under `rootFiles`; importing saves the bodies in the file and leaves the others alone.
 
 ## Caching
 
