@@ -8,8 +8,9 @@ use parallelogram\seo\support\Read;
 
 /**
  * How to find an element's title, description and image (the fallback
- * chains), and what its main schema.org entity is, for one section, entry
- * type, category group or product type.
+ * chains), what its main schema.org entity is, and where it's listed (its
+ * index page and sitemap rules), for one section, entry type, category
+ * group or product type.
  *
  * Profiles are stored in project config, so they deploy with the code.
  *
@@ -22,6 +23,7 @@ final readonly class Profile
         public ProfileKey $key,
         public Chains $chains = new Chains(),
         public ?SchemaMapping $schema = null,
+        public Listing $listing = new Listing(),
     ) {}
 
     /**
@@ -48,11 +50,12 @@ final readonly class Profile
                 Chain::from($config['image'] ?? null),
             ),
             SchemaMapping::from(Read::string($config['schemaType'] ?? null), $config['schemaProperties'] ?? null),
+            Listing::fromConfig($config),
         );
     }
 
     /**
-     * @return array{target: string, targetUid: string, title: list<string>, description: list<string>, image: list<string>, schemaType: string|null, schemaProperties: array<string, list<string>>}
+     * @return array{target: string, targetUid: string, title: list<string>, description: list<string>, image: list<string>, schemaType: string|null, schemaProperties: array<string, list<string>>, indexPage: string, sitemap: array{include: bool|null, priority: float|null, changefreq: string|null}}
      */
     public function toConfig(): array
     {
@@ -64,6 +67,8 @@ final readonly class Profile
             'image'            => $this->chains->image->steps,
             'schemaType'       => $this->schema?->type,
             'schemaProperties' => $this->schema?->toConfig() ?? [],
+            'indexPage'        => $this->listing->indexPage,
+            'sitemap'          => $this->listing->sitemap->toConfig(),
         ];
     }
 }

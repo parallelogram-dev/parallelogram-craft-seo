@@ -9,6 +9,7 @@ use craft\events\RegisterUrlRulesEvent;
 use craft\events\RegisterUserPermissionsEvent;
 use Override;
 use parallelogram\seo\craft\DbSiteValuesRepository;
+use parallelogram\seo\craft\SitemapRoutes;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
 use parallelogram\seo\Plugin;
@@ -29,6 +30,7 @@ use function array_keys;
  * @internal
  */
 #[CoversClass(Plugin::class)]
+#[CoversClass(SitemapRoutes::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class PluginTest extends TestCase

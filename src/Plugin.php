@@ -20,7 +20,10 @@ use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
 use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
+use parallelogram\seo\craft\SitemapRoutes;
+use parallelogram\seo\craft\SitemapService;
 use parallelogram\seo\events\ModifyGraphEvent;
+use parallelogram\seo\events\RegisterSitemapGroupsEvent;
 use parallelogram\seo\fields\SeoField;
 use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
@@ -37,9 +40,9 @@ use yii\base\InvalidConfigException;
 use function assert;
 
 /**
- * Parallelogram SEO: meta tags, Open Graph, hreflang links and JSON-LD from
- * fallback profiles that deploy with the code, and site values editors
- * manage.
+ * Parallelogram SEO: meta tags, Open Graph, hreflang links, JSON-LD and
+ * sitemaps from fallback profiles that deploy with the code, and site values
+ * editors manage.
  *
  * @api
  *
@@ -52,6 +55,13 @@ final class Plugin extends BasePlugin
      * rendered, so modules can add, change or remove nodes.
      */
     public const string EVENT_MODIFY_GRAPH = 'modifyGraph';
+
+    /**
+     * Fired with a {@see RegisterSitemapGroupsEvent} for each site's sitemap
+     * groups, so modules can add their own (Commerce product types, say) or
+     * remove some.
+     */
+    public const string EVENT_REGISTER_SITEMAP_GROUPS = 'registerSitemapGroups';
 
     public const string PERMISSION_EDIT_ROOT_FILES = 'p-seo:editRootFiles';
 
@@ -137,6 +147,7 @@ final class Plugin extends BasePlugin
             UserPermissions::EVENT_REGISTER_PERMISSIONS,
             [self::class, 'registerPermissions'],
         );
+        SitemapRoutes::register(fn(): SitemapService => Services::sitemaps($this->getSettings()));
         self::view()->registerTwigExtension(new SeoExtension(new SeoVariable($this->resolve(...))));
     }
 

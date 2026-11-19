@@ -68,6 +68,52 @@
         code: true,
     }) }}
 
+    {% set listing = profile ? profile.listing : null %}
+
+    <hr>
+
+    {{ forms.textField({
+        label: 'Index page'|t('p-seo'),
+        instructions: 'The page that lists these pages, shown in breadcrumbs between the home page and the page: an entry’s UID, or a URI such as `projects`. Leave blank for none.'|t('p-seo'),
+        id: 'indexPage',
+        name: 'indexPage',
+        value: listing ? listing.indexPage : '',
+        code: true,
+    }) }}
+
+    {% set sitemap = listing ? listing.sitemap : null %}
+    {% set inherit = 'Inherit'|t('p-seo') %}
+
+    {{ forms.selectField({
+        label: 'In the sitemap'|t('p-seo'),
+        instructions: 'An entry type’s setting applies unless its section’s profile sets one. Pages are listed by default.'|t('p-seo'),
+        id: 'sitemap-include',
+        name: 'sitemap[include]',
+        options: [
+            { label: inherit, value: '' },
+            { label: 'Listed'|t('p-seo'), value: '1' },
+            { label: 'Left out'|t('p-seo'), value: '0' },
+        ],
+        value: sitemap and sitemap.include is not null ? (sitemap.include ? '1' : '0') : '',
+    }) }}
+
+    {{ forms.textField({
+        label: 'Sitemap priority'|t('p-seo'),
+        instructions: 'From 0 to 1. Leave blank to inherit, or to leave it out.'|t('p-seo'),
+        id: 'sitemap-priority',
+        name: 'sitemap[priority]',
+        value: sitemap and sitemap.priority is not null ? sitemap.priority : '',
+        size: 4,
+    }) }}
+
+    {{ forms.selectField({
+        label: 'Sitemap change frequency'|t('p-seo'),
+        id: 'sitemap-changefreq',
+        name: 'sitemap[changefreq]',
+        options: [{ label: inherit, value: '' }]|merge(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never']|map((f) => { label: f, value: f })),
+        value: sitemap and sitemap.changeFrequency ? sitemap.changeFrequency.value : '',
+    }) }}
+
     {% if profile %}
         <hr>
         <button type="button" class="btn formsubmit" data-action="p-seo/profiles/delete" data-confirm="{{ 'Delete this profile?'|t('p-seo') }}" data-redirect="{{ 'p-seo/profiles'|hash }}">{{ 'Delete'|t('app') }}</button>

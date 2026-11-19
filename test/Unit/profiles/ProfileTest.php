@@ -6,10 +6,13 @@ namespace parallelogram\seo\test\Unit\profiles;
 
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\profiles\ChangeFrequency;
+use parallelogram\seo\profiles\Listing;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\profiles\SitemapRules;
 use parallelogram\seo\support\Read;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +30,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Chains::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(SchemaMapping::class)]
+#[UsesClass(Listing::class)]
+#[UsesClass(SitemapRules::class)]
+#[UsesClass(ChangeFrequency::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class ProfileTest extends TestCase
@@ -96,6 +102,8 @@ final class ProfileTest extends TestCase
             'image'            => ['hero', 'gallery[0]', 'default'],
             'schemaType'       => 'Article',
             'schemaProperties' => ['author.name' => ['authorName', '"IF Architecture"']],
+            'indexPage'        => 'projects',
+            'sitemap'          => ['include' => true, 'priority' => 0.8, 'changefreq' => 'weekly'],
         ];
 
         static::assertSame($config, Profile::fromConfig('uid', $config)?->toConfig());

@@ -9,12 +9,16 @@ use craft\helpers\ArrayHelper;
 use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\support\Read;
 
+use function in_array;
+
 /**
- * An element's breadcrumb trail: the home page, then its ancestors in a
- * structure (those with URLs), then the element itself. A step with the
- * same URL as the one before it is left out, so the home page's own trail
- * is just the home page. Elements outside structures go straight from the
- * home page to themselves.
+ * An element's breadcrumb trail: the home page, then its profile's index
+ * page, then its ancestors in a structure (those with URLs), then the
+ * element itself. A step whose URL is already in the trail is left out, so
+ * the home page's own trail is just the home page, and an index page that is
+ * also an ancestor appears once. The index page is left out when it is the
+ * element itself. Elements outside structures go from the home page (and
+ * index page) straight to themselves.
  *
  * @internal
  */
@@ -23,21 +27,35 @@ final class Crumbs
     /**
      * @return list<Crumb>
      */
-    public static function for(ElementInterface $element, Crumb $home, ?string $url): array
+    public static function for(ElementInterface $element, Crumb $home, ?string $url, ?Crumb $index = null): array
     {
+        $own   = new Crumb(self::title($element), (string) $url);
+        $steps = [...self::indexStep($index, $own), ...self::ancestors($element), $own];
         $trail = [$home];
-        $last  = $home->url;
+        $seen  = [$home->url];
 
-        foreach ([...self::ancestors($element), new Crumb(self::title($element), (string) $url)] as $crumb) {
-            if ('' === $crumb->url || $last === $crumb->url) {
+        foreach ($steps as $crumb) {
+            if ('' === $crumb->url || in_array($crumb->url, $seen, strict: true)) {
                 continue;
             }
 
             $trail[] = $crumb;
-            $last    = $crumb->url;
+            $seen[]  = $crumb->url;
         }
 
         return $trail;
+    }
+
+    /**
+     * The index page a profile names ({@see IndexPages}), as a breadcrumb
+     * step in the given site. Null when there is none, or it has no URL.
+     */
+    public static function index(string $reference, int $siteId): ?Crumb
+    {
+        $page = IndexPages::find($reference, $siteId);
+        $url  = $page?->getUrl();
+
+        return null === $page || null === $url ? null : new Crumb(self::title($page), $url);
     }
 
     /**
@@ -62,6 +80,14 @@ final class Crumbs
         }
 
         return $crumbs;
+    }
+
+    /**
+     * @return list<Crumb>
+     */
+    private static function indexStep(?Crumb $index, Crumb $own): array
+    {
+        return null === $index || $own->url === $index->url ? [] : [$index];
     }
 
     private static function title(ElementInterface $element): string

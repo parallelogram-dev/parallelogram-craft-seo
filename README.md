@@ -92,7 +92,7 @@ Every value is HTML-escaped. In the JSON-LD, `<`, `>` and `&` are written as `\u
 | Organization | `{site}/#organization` | **Site values → Organisation**: its schema.org type (`Organization` by default, e.g. `LocalBusiness`), name (the site name when blank), logo (at its own size) and profiles elsewhere (`sameAs`). Left out when nothing names it. |
 | WebSite | `{site}/#website` | The site name and language, the Organization as `publisher`, and a `SearchAction` when the site search URL contains `{search_term_string}`. |
 | WebPage | `{page}#webpage` | The page's title, description, canonical URL, language and sharing image, `isPartOf` the WebSite. |
-| BreadcrumbList | `{page}#breadcrumb` | The home page, the element's ancestors in a structure (those with URLs), then the element. Left out when the trail is a single step, e.g. on the home page. |
+| BreadcrumbList | `{page}#breadcrumb` | The home page, the profile's index page (when set), the element's ancestors in a structure (those with URLs), then the element. A step whose URL is already in the trail is left out, as is an index page that is the element itself. Left out when the trail is a single step, e.g. on the home page. |
 | Main entity | `{page}#primary` | The profile's schema type and property mapping (below). |
 
 `{site}` is the site's base URL and `{page}` the canonical URL. JSON-LD is output whatever the page's robots value; search engines ignore it on pages they don't index.
@@ -166,10 +166,68 @@ Templates can read the field's values as `entry.seo.texts.title`, `entry.seo.ima
 
 With Parallelogram Images installed and a `social` size set defined (1200×630, crop), its variant is used. Otherwise, or for an image it can't make, a 1200×630 Craft transform is generated. Both crop around the asset's focal point.
 
+### Index pages
+
+A profile can name the page that lists its pages, e.g. a Projects page above every project. It is an entry's UID or a URI relative to the site (`projects`), set in the profile form or as `indexPage` in project config. Breadcrumbs then run home page → index page → structure ancestors → page. The index page is taken from the most specific profile that names one (a section's before its entry type's), and is left out when it isn't live in the page's site or has no URL.
+
+## Sitemaps
+
+Every site serves a sitemap index at `/sitemap.xml`, listing one sitemap per group of up to 1,000 pages:
+
+| Group | Sitemap URLs |
+|---|---|
+| Each channel or structure section with URLs in the site | `/sitemaps/section-{handle}-{n}.xml` |
+| Every single with a URL, together | `/sitemaps/singles-{n}.xml` |
+| Each category group with URLs in the site | `/sitemaps/category-{handle}-{n}.xml` |
+| Groups a module adds | `/sitemaps/{id}-{n}.xml` |
+
+A sitemap lists live elements with URLs, in ID order, each with its last change (`lastmod`), its other language versions (`xhtml:link`, with the same `x-default` rule as the meta) and one image (`image:image`): the SEO field's image, else the first image the profile's image chain gives. The site default image is never listed. Groups with no pages are left out of the index.
+
+An element is left out when its SEO field asks for `noindex` or for sitemap exclusion. This is checked in the database (the first SEO field in each field layout, read from Craft's content column), so sitemaps count and page correctly on MySQL and Postgres.
+
+### Sitemap rules in profiles
+
+Each profile can set, in the profile form or under `sitemap` in project config:
+
+- **include**: leave its pages out of the sitemap (`false`), or list them (`true`, the default).
+- **priority**: 0 to 1, to one decimal place.
+- **changefreq**: `always`, `hourly`, `daily`, `weekly`, `monthly`, `yearly` or `never`.
+
+Each rule comes from the most specific profile that sets it: a section's before its entry types'. An entry type left out of the sitemap is left out of its section's sitemap unless the section's profile sets **include** itself. Priority and change frequency are omitted unless a profile sets them; search engines largely ignore both.
+
+### Commerce and other element types
+
+There is no Commerce dependency. A module adds product types (or anything else) with `Plugin::EVENT_REGISTER_SITEMAP_GROUPS`:
+
+```php
+use craft\commerce\elements\Product;
+use parallelogram\seo\craft\SitemapGroup;
+use parallelogram\seo\events\RegisterSitemapGroupsEvent;
+use parallelogram\seo\Plugin;
+use yii\base\Event;
+
+Event::on(Plugin::class, Plugin::EVENT_REGISTER_SITEMAP_GROUPS, static function (RegisterSitemapGroupsEvent $event): void {
+    $event->groups[] = new SitemapGroup(
+        'products',
+        static fn(int $siteId) => Product::find()->siteId($siteId),
+    );
+});
+```
+
+The group ID is lowercase letters, optionally followed by a hyphen and a handle. Profiles for product types apply to their pages' priority and change frequency as usual.
+
+### Robots, caching and other plugins
+
+Sitemaps are served in every environment. Outside the live environment they carry `X-Robots-Tag: noindex`, as the pages they list do. `SitemapService::indexUrl($siteId)` gives the index URL for robots.txt.
+
+Sitemaps are built on request and held in the data cache with Craft's tags for the queries that found their pages, so saving an entry purges its section's sitemaps, plus the site's tag and the profiles that set their rules. Their cache keys include project config's modification time, so a deploy that adds a section or changes a field layout starts afresh.
+
+The sitemaps are also a craft-kit URL provider: `UrlProviders::collect()->urlsForSite($siteId)` lists every page in them, which Parallelogram Cache uses to warm the site.
+
 ## Control panel
 
 - **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, the patterns, and the organisation (type, name, logo, profiles elsewhere and site search URL), per site.
-- **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
+- **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties, index page and sitemap rules. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
 - **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, and the title and description lengths the SEO field's preview counts against.
 
 ## Moving values between environments
@@ -185,7 +243,7 @@ Default image and logo IDs are carried as they are, so they only point at the sa
 
 ## Caching
 
-Each element's resolved meta is cached per site and carries the cache tags it was resolved under (the element, its site and the profiles that could apply to it), which Parallelogram Cache uses to purge pages. Saving site values purges the whole site. Adding, changing or removing a profile, including by applying project config on deploy, purges its section, entry type, category group or product type. Drafts, revisions and unsaved elements are always resolved fresh. Saving an element purges its own meta, so changes in its SEO field show straight away.
+Each element's resolved meta is cached per site and carries the cache tags it was resolved under (the element, its site, the profiles that could apply to it and its index page), which Parallelogram Cache uses to purge pages. The organisation's logo is cached with its asset's tag. Saving site values purges the whole site. Adding, changing or removing a profile, including by applying project config on deploy, purges its section, entry type, category group or product type. Drafts, revisions and unsaved elements are always resolved fresh. Saving an element purges its own meta, so changes in its SEO field show straight away.
 
 ### Testing behind Cloudflare
 

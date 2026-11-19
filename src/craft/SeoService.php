@@ -28,6 +28,7 @@ final readonly class SeoService
         private SiteValuesRepositoryInterface $values,
         private ResolvedElements $elements,
         private MetaBuilder $builder,
+        private Logos $logos,
     ) {}
 
     /**
@@ -61,7 +62,13 @@ final readonly class SeoService
 
         return new Page(
             $meta,
-            Graphs::graph(Graphs::site($site, $values), $meta, $resolved->facts->entity, $element, $nodes),
+            Graphs::graph(
+                Graphs::site($site, $values, $this->logos),
+                $meta,
+                $resolved->facts->entity,
+                $element,
+                $nodes,
+            ),
         );
     }
 

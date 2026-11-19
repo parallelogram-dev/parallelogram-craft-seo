@@ -13,11 +13,13 @@ use parallelogram\craftkit\craft\YiiTaggedStore;
 use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\MetaBuilder;
 use parallelogram\seo\models\Settings;
+use parallelogram\seo\support\Read;
 use parallelogram\seo\values\SiteValuesEditor;
 use yii\caching\CacheInterface;
 
 use function array_values;
 use function assert;
+use function is_callable;
 
 /**
  * Builds the plugin's services from Craft's own.
@@ -50,6 +52,7 @@ final class Services
         $app       = Craft::$app;
         $images    = new SocialImages($settings->socialSizeSet);
         $collector = new CraftTagCollector($app->getElements());
+        $cache     = new TaggedCache(new YiiTaggedStore(self::cache(), keyPrefix: 'p-seo:'), $collector);
 
         return new SeoService(
             new DbSiteValuesRepository(),
@@ -66,10 +69,45 @@ final class Services
                     }),
                     $images,
                 ),
-                new TaggedCache(new YiiTaggedStore(self::cache(), keyPrefix: 'p-seo:'), $collector),
+                $cache,
                 $collector,
             ),
             new MetaBuilder($images),
+            new Logos($cache),
+        );
+    }
+
+    public static function sitemaps(Settings $settings): SitemapService
+    {
+        $app       = Craft::$app;
+        $extract   = [$app->getDb()->getQueryBuilder(), 'jsonExtract'];
+        $profiles  = self::profiles()->all();
+        $collector = new CraftTagCollector($app->getElements());
+        $sites     = array_values($app->getSites()->getAllSites());
+        assert(is_callable($extract), description: "Craft's MySQL and Postgres query builders read JSON paths.");
+
+        return new SitemapService(
+            new SitemapGroups(
+                new SectionSitemapGroups(array_values($app->getEntries()->getAllSections()), $profiles),
+                array_values($app->getCategories()->getAllGroups()),
+                $profiles,
+            ),
+            new SitemapEntries(
+                (new SitemapExclusions(
+                    array_values($app->getFields()->getAllLayouts()),
+                    /**
+                     * @param list<string> $path
+                     */
+                    static fn(array $path): string => Read::string($extract('elements_sites.content', $path)),
+                ))->condition(),
+                $profiles,
+                new SitemapAlternates($sites, $settings->xDefault),
+                new SitemapImages($profiles, new FieldOverrides()),
+                $sites,
+            ),
+            new TaggedCache(new YiiTaggedStore(self::cache(), keyPrefix: 'p-seo:'), $collector),
+            $collector,
+            Read::scalar($app->getProjectConfig()->get('dateModified')),
         );
     }
 

@@ -84,4 +84,57 @@ final class CrumbsTest extends TestCase
             ],
         );
     }
+
+    #[Test]
+    public function putsTheIndexPageBetweenTheHomePageAndThePage(): void
+    {
+        $page = self::page('Church House', url: 'https://example.test/projects/church-house');
+
+        static::assertEquals(
+            [
+                self::home(),
+                new Crumb('Projects', 'https://example.test/projects'),
+                new Crumb('Church House', 'https://example.test/projects/church-house'),
+            ],
+            Crumbs::for(
+                $page,
+                self::home(),
+                url: 'https://example.test/projects/church-house',
+                index: new Crumb('Projects', 'https://example.test/projects'),
+            ),
+        );
+    }
+
+    #[Test]
+    public function showsAnIndexPageOnceAndNeverInPlaceOfThePage(): void
+    {
+        $page          = self::page('Church House', url: 'https://example.test/projects/church-house', structureId: 1);
+        $page->parents = [self::page('Projects', url: 'https://example.test/projects')];
+        $index         = self::page('Projects', url: 'https://example.test/projects');
+
+        static::assertEquals(
+            [
+                [
+                    self::home(),
+                    new Crumb('Projects', 'https://example.test/projects'),
+                    new Crumb('Church House', 'https://example.test/projects/church-house'),
+                ],
+                [self::home(), new Crumb('Projects', 'https://example.test/projects')],
+            ],
+            [
+                Crumbs::for(
+                    $page,
+                    self::home(),
+                    url: 'https://example.test/projects/church-house',
+                    index: new Crumb('Projects', 'https://example.test/projects'),
+                ),
+                Crumbs::for(
+                    $index,
+                    self::home(),
+                    url: 'https://example.test/projects',
+                    index: new Crumb('All projects', 'https://example.test/projects'),
+                ),
+            ],
+        );
+    }
 }

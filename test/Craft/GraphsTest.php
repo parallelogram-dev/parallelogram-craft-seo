@@ -10,7 +10,11 @@ use craft\errors\SiteNotFoundException;
 use craft\events\DefineAssetUrlEvent;
 use craft\models\Site;
 use Override;
+use parallelogram\craftkit\cache\TaggedCache;
+use parallelogram\craftkit\craft\CraftTagCollector;
+use parallelogram\craftkit\craft\YiiTaggedStore;
 use parallelogram\seo\craft\Graphs;
+use parallelogram\seo\craft\Logos;
 use parallelogram\seo\events\ModifyGraphEvent;
 use parallelogram\seo\meta\SocialImage;
 use parallelogram\seo\Plugin;
@@ -20,6 +24,7 @@ use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\SiteValues;
+use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,6 +43,7 @@ use function array_column;
  */
 #[CoversClass(Graphs::class)]
 #[CoversClass(ModifyGraphEvent::class)]
+#[CoversClass(Logos::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class GraphsTest extends TestCase
@@ -74,6 +80,16 @@ final class GraphsTest extends TestCase
         $event->graph = $graph;
     }
 
+    private static function logos(): Logos
+    {
+        $cache = Craft::$app->getCache() ?? Assert::fail('Craft has no cache.');
+
+        return new Logos(new TaggedCache(
+            new YiiTaggedStore($cache, keyPrefix: 'p-seo-test:'),
+            new CraftTagCollector(Craft::$app->getElements()),
+        ));
+    }
+
     /**
      * @throws SiteNotFoundException
      */
@@ -90,7 +106,11 @@ final class GraphsTest extends TestCase
     {
         Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'cdnUrl']);
         $logo = $this->makeImage(400, height: 120, filename: 'logo.jpg');
-        $site = Graphs::site(self::site(), new SiteValues('IF', identity: new Identity(logoId: (int) $logo->id)));
+        $site = Graphs::site(
+            self::site(),
+            new SiteValues('IF', identity: new Identity(logoId: (int) $logo->id)),
+            self::logos(),
+        );
 
         static::assertEquals(
             ['IF', new SocialImage("https://cdn.example.test/{$logo->filename}", 400, 120, null)],
@@ -108,11 +128,39 @@ final class GraphsTest extends TestCase
         $text  = $this->makeTextFile();
         Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'cdnUrl']);
 
-        $fromText = Graphs::site(self::site(), new SiteValues('IF', identity: new Identity(logoId: (int) $text->id)));
+        $fromText = Graphs::site(
+            self::site(),
+            new SiteValues('IF', identity: new Identity(logoId: (int) $text->id)),
+            self::logos(),
+        );
         Event::off(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'cdnUrl']);
-        $noUrl = Graphs::site(self::site(), new SiteValues('IF', identity: new Identity(logoId: (int) $image->id)));
+        $noUrl = Graphs::site(
+            self::site(),
+            new SiteValues('IF', identity: new Identity(logoId: (int) $image->id)),
+            self::logos(),
+        );
 
         static::assertSame([null, null], [$fromText->logo, $noUrl->logo]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function keepsTheLogoCachedUntilTheAssetChanges(): void
+    {
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'cdnUrl']);
+        $logo  = $this->makeImage(400, height: 120, filename: 'logo.jpg');
+        $logos = self::logos();
+        $first = $logos->logo((int) $logo->id);
+        Event::off(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'cdnUrl']);
+        $cached = $logos->logo((int) $logo->id);
+        Craft::$app->getElements()->invalidateCachesForElement($logo);
+
+        static::assertEquals(
+            [new SocialImage("https://cdn.example.test/{$logo->filename}", 400, 120, null), $first, null],
+            [$first, $cached, $logos->logo((int) $logo->id)],
+        );
     }
 
     #[Test]
@@ -139,7 +187,7 @@ final class GraphsTest extends TestCase
     #[Test]
     public function namesTheSiteAfterCraftsSiteWhenTheSeoNameIsBlank(): void
     {
-        static::assertSame(self::site()->getName(), Graphs::site(self::site(), new SiteValues())->name);
+        static::assertSame(self::site()->getName(), Graphs::site(self::site(), new SiteValues(), self::logos())->name);
     }
 
     /**

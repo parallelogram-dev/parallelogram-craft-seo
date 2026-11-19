@@ -12,6 +12,7 @@ use parallelogram\seo\craft\ProfileTargets;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\profiles\Listing;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\support\Read;
@@ -127,6 +128,10 @@ final class ProfilesController extends Controller
                 Read::string($request->getBodyParam('schemaType')),
                 Read::string($request->getBodyParam('schemaProperties')),
             ),
+            Listing::fromConfig([
+                'indexPage' => $request->getBodyParam('indexPage'),
+                'sitemap'   => $request->getBodyParam('sitemap'),
+            ]),
         ));
 
         return $this->asSuccess('Profile saved.');

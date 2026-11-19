@@ -25,7 +25,7 @@ use function array_map;
  * its resolved meta depends on: the element, its site, and every profile key
  * that could apply to it. A draft's links are its canonical element's, so a
  * preview shows the URLs the published page will have. Links include the
- * breadcrumb trail ({@see Crumbs}).
+ * breadcrumb trail ({@see Crumbs}), with the index page its profiles name.
  *
  * @internal
  */
@@ -53,6 +53,8 @@ final readonly class ElementInputs
     {
         $versions = $this->versions($element);
         $url      = $element->getCanonical()->getUrl();
+        $profiles = $this->profiles->all();
+        $keys     = ProfileKeys::for($element);
 
         return new ElementInput(
             $values,
@@ -62,10 +64,15 @@ final readonly class ElementInputs
                 new Links(
                     $url,
                     $this->xDefault ? Alternates::withDefault($versions) : Alternates::withoutDefault($versions),
-                    Crumbs::for($element, $this->home($element, $values), $url),
+                    Crumbs::for(
+                        $element,
+                        $this->home($element, $values),
+                        $url,
+                        Crumbs::index($profiles->indexPage($keys), (int) $element->siteId),
+                    ),
                 ),
             ),
-            $this->profiles->all()->first(ProfileKeys::for($element)),
+            $profiles->first($keys),
             $this->overrides->overridesFor($element),
         );
     }

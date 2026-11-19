@@ -10,10 +10,13 @@ use parallelogram\seo\controllers\ProfilesController;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\profiles\ChangeFrequency;
+use parallelogram\seo\profiles\Listing;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\profiles\SitemapRules;
 use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
@@ -133,6 +136,8 @@ final class ProfilesControllerTest extends TestCase
             'image'            => 'hero -> default',
             'schemaType'       => 'Article',
             'schemaProperties' => "author.name: authorName, \"IF Architecture\"\nwordCount: words",
+            'indexPage'        => '/projects/',
+            'sitemap'          => ['include' => '0', 'priority' => '0.6', 'changefreq' => 'weekly'],
         ]);
 
         static::assertEquals(
@@ -148,6 +153,7 @@ final class ProfilesControllerTest extends TestCase
                     'author.name' => new Chain(['authorName', '"IF Architecture"']),
                     'wordCount'   => new Chain(['words']),
                 ]),
+                new Listing('projects', new SitemapRules(false, 0.6, ChangeFrequency::Weekly)),
             ),
             Services::profiles()->all()->byUid(self::UID),
         );
@@ -162,6 +168,30 @@ final class ProfilesControllerTest extends TestCase
         $this->post('p-seo/profiles/save', ['id' => self::UID, 'target' => 'entryType:abc', 'schemaType' => '']);
 
         static::assertNull(Services::profiles()->all()->byUid(self::UID)?->schema);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsAProfilesListing(): void
+    {
+        Services::profiles()->save(new Profile(
+            self::UID,
+            new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+            listing: new Listing('projects', new SitemapRules(true, 0.4, ChangeFrequency::Daily)),
+        ));
+        $edit = $this->render($this->get('p-seo/profiles/edit', ['uid' => self::UID]));
+
+        static::assertSame(
+            [true, true, true, true],
+            [
+                str_contains($edit, 'value="projects"'),
+                str_contains($edit, 'value="0.4"'),
+                str_contains($edit, '<option value="1" selected>'),
+                str_contains($edit, '<option value="daily" selected>'),
+            ],
+        );
     }
 
     /**

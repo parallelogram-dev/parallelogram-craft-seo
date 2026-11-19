@@ -6,7 +6,11 @@ namespace parallelogram\seo\profiles;
 
 use parallelogram\seo\support\Read;
 
+use function array_filter;
 use function array_keys;
+use function array_map;
+use function array_reduce;
+use function array_values;
 use function is_string;
 
 /**
@@ -61,14 +65,66 @@ final readonly class ProfileSet
      */
     public function first(array $keys): ?Profile
     {
+        return $this->matching($keys)[0] ?? null;
+    }
+
+    /**
+     * The first index page set by the profiles for the keys, in key order,
+     * or an empty string when none sets one.
+     *
+     * @param list<ProfileKey> $keys
+     */
+    public function indexPage(array $keys): string
+    {
+        $pages = array_filter(
+            array_map(static fn(Profile $profile): string => $profile->listing->indexPage, $this->matching($keys)),
+            static fn(string $page): bool => '' !== $page,
+        );
+
+        return array_values($pages)[0] ?? '';
+    }
+
+    /**
+     * The profiles for the keys, in key order (most specific first). When two
+     * profiles share a key, the first one counts.
+     *
+     * @param list<ProfileKey> $keys
+     *
+     * @return list<Profile>
+     */
+    public function matching(array $keys): array
+    {
+        $byKey = [];
+
+        foreach ($this->profiles as $profile) {
+            $byKey[$profile->key->tag()] ??= $profile;
+        }
+
+        $matching = [];
+
         foreach ($keys as $key) {
-            foreach ($this->profiles as $profile) {
-                if ($key->target === $profile->key->target && $key->uid === $profile->key->uid) {
-                    return $profile;
-                }
+            $profile = $byKey[$key->tag()] ?? null;
+
+            if (null !== $profile) {
+                $matching[] = $profile;
             }
         }
 
-        return null;
+        return $matching;
+    }
+
+    /**
+     * The sitemap rules for the keys: each rule from the first profile, in
+     * key order, that sets it.
+     *
+     * @param list<ProfileKey> $keys
+     */
+    public function sitemapRules(array $keys): SitemapRules
+    {
+        return array_reduce(
+            $this->matching($keys),
+            static fn(SitemapRules $rules, Profile $profile): SitemapRules => $rules->or($profile->listing->sitemap),
+            new SitemapRules(),
+        );
     }
 }

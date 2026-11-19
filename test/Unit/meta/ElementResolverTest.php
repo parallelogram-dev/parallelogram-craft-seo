@@ -18,10 +18,12 @@ use parallelogram\seo\meta\SocialImage;
 use parallelogram\seo\meta\Texts;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\profiles\Listing;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\profiles\SitemapRules;
 use parallelogram\seo\schema\Entity;
 use parallelogram\seo\schema\EntityResolver;
 use parallelogram\seo\schema\SchemaTypes;
@@ -52,6 +54,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Indexing::class)]
 #[CoversClass(Links::class)]
 #[CoversClass(NoFields::class)]
+#[UsesClass(Listing::class)]
+#[UsesClass(SitemapRules::class)]
 #[UsesClass(ChainResolver::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Chains::class)]
