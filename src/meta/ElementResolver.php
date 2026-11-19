@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace parallelogram\seo\meta;
 
 use parallelogram\seo\profiles\Chains;
+use parallelogram\seo\schema\Entity;
+use parallelogram\seo\schema\EntityResolver;
 
 use function trim;
 
@@ -14,7 +16,9 @@ use function trim;
  * overrides. Titles and descriptions then go through the site's patterns.
  *
  * Without a profile, the title comes from the element's title and the
- * description and image from the site defaults.
+ * description and image from the site defaults. When the profile names a
+ * schema type, the element's main entity is resolved too, named by the
+ * title chain before any override or pattern.
  *
  * @api
  */
@@ -33,15 +37,13 @@ final readonly class ElementResolver
         $element  = $input->source->element;
         $override = $input->overrides;
 
-        $title =
-            $override->texts->title
-                ?? ChainResolver::text($chains->title, $fields, $site->siteName)
-                ?? $site->siteName;
+        $name  = ChainResolver::text($chains->title, $fields, $site->siteName);
+        $title = $override->texts->title ?? $name ?? $site->siteName;
 
         $description = $override->texts->description
-            ?? ChainResolver::text($chains->description, $fields, $site->defaultDescription);
+            ?? ChainResolver::text($chains->description, $fields, $site->defaults->description);
 
-        $imageId = $override->imageId ?? ChainResolver::assetId($chains->image, $fields, $site->defaultImageId);
+        $imageId = $override->imageId ?? ChainResolver::assetId($chains->image, $fields, $site->defaults->imageId);
 
         return new ResolvedElement(
             $this->apply($site->patterns->title, $element, [
@@ -56,7 +58,7 @@ final readonly class ElementResolver
                 ]) ?? $description,
             null === $imageId ? null : $this->images->image($imageId),
             $override,
-            $input->source->links,
+            new ElementFacts($input->source->links, $this->entity($input, $name ?? $title, $description)),
         );
     }
 
@@ -68,5 +70,22 @@ final readonly class ElementResolver
         $text = trim($this->patterns->render($pattern, $element, $variables));
 
         return '' === $text ? null : $text;
+    }
+
+    /**
+     * The main entity, when the profile names a schema type.
+     */
+    private function entity(ElementInput $input, string $name, ?string $description): ?Entity
+    {
+        $mapping = $input->profile?->schema;
+
+        return null === $mapping
+            ? null
+            : new Entity(
+                $mapping->type,
+                $name,
+                $description,
+                (new EntityResolver($input->source->fields))->properties($mapping),
+            );
     }
 }

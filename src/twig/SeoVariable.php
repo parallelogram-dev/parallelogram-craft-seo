@@ -8,9 +8,13 @@ use Closure;
 use craft\base\ElementInterface;
 use craft\elements\Asset;
 use InvalidArgumentException;
+use JsonException;
 use parallelogram\seo\meta\Meta;
 use parallelogram\seo\meta\MetaRenderer;
+use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
+use parallelogram\seo\schema\GraphMerger;
+use parallelogram\seo\schema\SchemaRenderer;
 
 use function array_keys;
 use function is_array;
@@ -18,8 +22,9 @@ use function is_int;
 use function is_string;
 
 /**
- * The `seo` Twig global. Set values with `seo.set(...)` before calling
- * `seo()`; read the resolved meta with `seo.meta()`.
+ * The `seo` Twig global. Set values with `seo.set(...)` and add JSON-LD
+ * nodes with `seo.schema(...)` before calling `seo()`; read the resolved
+ * meta with `seo.meta()`.
  *
  * @api
  */
@@ -33,7 +38,7 @@ final class SeoVariable
     private array $schemaNodes = [];
 
     /**
-     * @param Closure(?ElementInterface, TemplateOverrides): Meta $resolve
+     * @param Closure(?ElementInterface, TemplateOverrides, list<array<array-key, mixed>>): Page $resolve
      */
     public function __construct(
         private readonly Closure $resolve,
@@ -59,19 +64,36 @@ final class SeoVariable
      */
     public function meta(?ElementInterface $element = null): Meta
     {
-        return ($this->resolve)($element, $this->overrides);
+        return $this->page($element)->meta;
     }
 
     /**
-     * The meta tags for the document head: what `{{ seo() }}` outputs.
+     * Everything `{{ seo() }}` outputs, for the given element or the one the
+     * URL matched.
+     */
+    public function page(?ElementInterface $element = null): Page
+    {
+        return ($this->resolve)($element, $this->overrides, $this->schemaNodes);
+    }
+
+    /**
+     * The tags for the document head, as `{{ seo() }}` outputs them: the meta
+     * tags, then the JSON-LD graph.
+     *
+     * @throws JsonException When a JSON-LD value can't be written as JSON.
      */
     public function render(?ElementInterface $element = null): string
     {
-        return MetaRenderer::render($this->meta($element));
+        $page = $this->page($element);
+
+        return MetaRenderer::render($page->meta) . SchemaRenderer::render($page->graph);
     }
 
     /**
-     * Adds a JSON-LD node to the page's graph.
+     * Adds a node to the page's JSON-LD graph, or, when its `@id` matches a
+     * node already there, merges it into that node (a key set to null removes
+     * it). See {@see GraphMerger}. Returns an empty string, so it can be used
+     * in an output tag.
      *
      * @param array<array-key, mixed> $node
      */
@@ -80,16 +102,6 @@ final class SeoVariable
         $this->schemaNodes[] = $node;
 
         return '';
-    }
-
-    /**
-     * The JSON-LD nodes templates have added.
-     *
-     * @return list<array<array-key, mixed>>
-     */
-    public function schemaNodes(): array
-    {
-        return $this->schemaNodes;
     }
 
     /**

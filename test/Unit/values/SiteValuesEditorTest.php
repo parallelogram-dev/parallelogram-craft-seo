@@ -7,6 +7,8 @@ namespace parallelogram\seo\test\Unit\values;
 use parallelogram\craftkit\cache\Tag;
 use parallelogram\craftkit\testing\RecordingInvalidator;
 use parallelogram\seo\test\TestAsset\Fake\InMemorySiteValues;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use parallelogram\seo\values\SiteValuesEditor;
@@ -20,6 +22,8 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(SiteValuesEditor::class)]
+#[UsesClass(Defaults::class)]
+#[UsesClass(Identity::class)]
 #[UsesClass(SiteValues::class)]
 #[UsesClass(Patterns::class)]
 #[Group('unit')]

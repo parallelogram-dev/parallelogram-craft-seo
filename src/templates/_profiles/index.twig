@@ -40,7 +40,7 @@
                         <td><code>{{ profile.chains.title.toString() }}</code></td>
                         <td><code>{{ profile.chains.description.toString() }}</code></td>
                         <td><code>{{ profile.chains.image.toString() }}</code></td>
-                        <td>{{ profile.schemaType }}</td>
+                        <td>{{ profile.schema ? profile.schema.type }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

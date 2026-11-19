@@ -6,6 +6,7 @@ namespace parallelogram\seo\test\Unit\meta;
 
 use parallelogram\seo\meta\Alternate;
 use parallelogram\seo\meta\CanonicalUrl;
+use parallelogram\seo\meta\ElementFacts;
 use parallelogram\seo\meta\Indexing;
 use parallelogram\seo\meta\Links;
 use parallelogram\seo\meta\Meta;
@@ -20,8 +21,11 @@ use parallelogram\seo\meta\Share;
 use parallelogram\seo\meta\SocialImage;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\meta\Texts;
+use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Fake\UrlSocialImages;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -43,6 +47,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(CanonicalUrl::class)]
 #[UsesClass(Indexing::class)]
 #[UsesClass(Links::class)]
+#[UsesClass(ElementFacts::class)]
+#[UsesClass(Defaults::class)]
+#[UsesClass(Identity::class)]
 #[UsesClass(OverrideValues::class)]
 #[UsesClass(ResolvedElement::class)]
 #[UsesClass(Robots::class)]
@@ -52,6 +59,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(SiteValues::class)]
 #[UsesClass(Patterns::class)]
 #[UsesClass(Read::class)]
+#[UsesClass(Crumb::class)]
 #[Group('unit')]
 final class MetaBuilderTest extends TestCase
 {
@@ -95,7 +103,7 @@ final class MetaBuilderTest extends TestCase
     public function keepsOnlyAllowedParametersInTheCanonicalUrl(): void
     {
         $meta = self::build(
-            new ResolvedElement('Projects', links: new Links('https://example.test/projects')),
+            new ResolvedElement('Projects', facts: new ElementFacts(new Links('https://example.test/projects'))),
             self::live(),
         );
 
@@ -148,7 +156,7 @@ final class MetaBuilderTest extends TestCase
     public function makesLaterPagesCanonicalToThemselves(): void
     {
         $meta = self::build(
-            new ResolvedElement('Projects', links: new Links('https://example.test/projects')),
+            new ResolvedElement('Projects', facts: new ElementFacts(new Links('https://example.test/projects'))),
             self::live('https://example.test/projects/p2', pageNum: 2),
         );
 
@@ -163,11 +171,26 @@ final class MetaBuilderTest extends TestCase
             new Alternate('zh', 'https://example.test/zh/'),
         ];
         $meta = self::build(
-            new ResolvedElement('Home', links: new Links('https://example.test/', $alternates)),
+            new ResolvedElement('Home', facts: new ElementFacts(new Links('https://example.test/', $alternates))),
             self::live(),
         );
 
         static::assertSame($alternates, $meta->links->alternates);
+    }
+
+    #[Test]
+    public function passesTheBreadcrumbTrailThrough(): void
+    {
+        $crumbs = [new Crumb('IF', 'https://example.test/'), new Crumb('Projects', 'https://example.test/projects')];
+        $meta   = self::build(
+            new ResolvedElement(
+                'Projects',
+                facts: new ElementFacts(new Links('https://example.test/projects', [], $crumbs)),
+            ),
+            self::live(),
+        );
+
+        static::assertSame($crumbs, $meta->links->crumbs);
     }
 
     #[Test]

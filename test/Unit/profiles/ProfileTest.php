@@ -9,6 +9,7 @@ use parallelogram\seo\profiles\Chains;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\support\Read;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProfileTarget::class)]
 #[CoversClass(Chains::class)]
 #[UsesClass(Chain::class)]
+#[UsesClass(SchemaMapping::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class ProfileTest extends TestCase
@@ -87,12 +89,13 @@ final class ProfileTest extends TestCase
     public function roundTripsThroughProjectConfig(): void
     {
         $config = [
-            'target'      => 'section',
-            'targetUid'   => 'section-uid',
-            'title'       => ['seoTitle', 'title'],
-            'description' => ['summary', 'default'],
-            'image'       => ['hero', 'gallery[0]', 'default'],
-            'schemaType'  => 'Article',
+            'target'           => 'section',
+            'targetUid'        => 'section-uid',
+            'title'            => ['seoTitle', 'title'],
+            'description'      => ['summary', 'default'],
+            'image'            => ['hero', 'gallery[0]', 'default'],
+            'schemaType'       => 'Article',
+            'schemaProperties' => ['author.name' => ['authorName', '"IF Architecture"']],
         ];
 
         static::assertSame($config, Profile::fromConfig('uid', $config)?->toConfig());
@@ -111,6 +114,6 @@ final class ProfileTest extends TestCase
             'target'     => 'section',
             'targetUid'  => 'abc',
             'schemaType' => '',
-        ])?->schemaType);
+        ])?->schema);
     }
 }

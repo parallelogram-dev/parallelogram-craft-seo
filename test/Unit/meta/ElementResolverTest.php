@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace parallelogram\seo\test\Unit\meta;
 
 use parallelogram\seo\meta\ChainResolver;
+use parallelogram\seo\meta\ElementFacts;
 use parallelogram\seo\meta\ElementInput;
 use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\ElementSource;
@@ -19,10 +20,18 @@ use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
+use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\schema\Entity;
+use parallelogram\seo\schema\EntityResolver;
+use parallelogram\seo\schema\SchemaTypes;
+use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use parallelogram\seo\test\TestAsset\Fake\ArrayFields;
 use parallelogram\seo\test\TestAsset\Fake\PlaceholderPatterns;
 use parallelogram\seo\test\TestAsset\Fake\UrlSocialImages;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -48,7 +57,16 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Chains::class)]
 #[UsesClass(Profile::class)]
 #[UsesClass(ProfileKey::class)]
+#[UsesClass(ProfileTarget::class)]
+#[UsesClass(SchemaMapping::class)]
+#[UsesClass(Entity::class)]
+#[UsesClass(EntityResolver::class)]
+#[UsesClass(SchemaTypes::class)]
+#[UsesClass(Read::class)]
 #[UsesClass(SiteValues::class)]
+#[UsesClass(Defaults::class)]
+#[UsesClass(Identity::class)]
+#[CoversClass(ElementFacts::class)]
 #[UsesClass(Patterns::class)]
 #[UsesClass(SocialImage::class)]
 #[Group('unit')]
@@ -61,7 +79,7 @@ final class ElementResolverTest extends TestCase
 
     private static function site(): SiteValues
     {
-        return new SiteValues('IF Architecture', 'Architecture and interiors.', 1);
+        return new SiteValues('IF Architecture', new Defaults('Architecture and interiors.', 1));
     }
 
     #[Test]
@@ -80,9 +98,47 @@ final class ElementResolverTest extends TestCase
     }
 
     #[Test]
+    public function describesTheMainEntityWhenTheProfileNamesASchemaType(): void
+    {
+        $profile = new Profile(
+            'p',
+            new ProfileKey(ProfileTarget::EntryType, 't'),
+            new Chains(
+                new Chain(['title']),
+                new Chain(['summary']),
+            ),
+            new SchemaMapping('Product', ['sku' => new Chain(['sku'])]),
+        );
+        $fields = new ArrayFields(['title' => 'Oak chair', 'summary' => 'A chair.', 'sku' => 'C-1']);
+        $input  = new ElementInput(
+            self::site(),
+            new ElementSource(null, $fields),
+            $profile,
+            new OverrideValues(
+                new Texts('Buy the oak chair'),
+            ),
+        );
+
+        $untitled = new ElementInput(self::site(), new ElementSource(null, new ArrayFields()), $profile);
+
+        static::assertEquals(
+            [new Entity('Product', 'Oak chair', 'A chair.', ['sku' => 'C-1']), 'IF Architecture', null, null],
+            [
+                self::resolver()->resolve($input)->facts->entity,
+                self::resolver()->resolve($untitled)->facts->entity?->name,
+                self::resolver()->resolve(new ElementInput(self::site()))->facts->entity,
+                self::resolver()
+                    ->resolve(new ElementInput(self::site(), profile: ProfileFactory::make()))
+                    ->facts
+                    ->entity,
+            ],
+        );
+    }
+
+    #[Test]
     public function dropsAnImageThatCannotBeShown(): void
     {
-        $resolved = self::resolver()->resolve(new ElementInput(new SiteValues(defaultImageId: 404)));
+        $resolved = self::resolver()->resolve(new ElementInput(new SiteValues(defaults: new Defaults(imageId: 404))));
 
         static::assertNull($resolved->image);
     }
@@ -90,7 +146,7 @@ final class ElementResolverTest extends TestCase
     #[Test]
     public function fallsBackToTheUnpatternedTextWhenAPatternGivesNothing(): void
     {
-        $site     = new SiteValues('IF', 'Site description', patterns: new Patterns(' ', ''));
+        $site     = new SiteValues('IF', new Defaults('Site description'), new Patterns(' ', ''));
         $resolved = self::resolver()->resolve(new ElementInput($site, new ElementSource(null, new ArrayFields([
             'title' => 'Home',
         ]))));
@@ -119,7 +175,7 @@ final class ElementResolverTest extends TestCase
                 new ElementInput(self::site(), new ElementSource(null, new NoFields(), $links), overrides: $overrides),
             );
 
-        static::assertSame([$overrides, $links], [$resolved->overrides, $resolved->links]);
+        static::assertSame([$overrides, $links], [$resolved->overrides, $resolved->facts->links]);
     }
 
     #[Test]

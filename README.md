@@ -1,8 +1,8 @@
 # Parallelogram SEO
 
-SEO for Craft CMS: page titles, descriptions, canonical URLs, robots, Open Graph, Twitter cards and hreflang links, resolved from fallback profiles that live in project config and deploy with your code.
+SEO for Craft CMS: page titles, descriptions, canonical URLs, robots, Open Graph, Twitter cards, hreflang links and JSON-LD, resolved from fallback profiles that live in project config and deploy with your code.
 
-> **Status:** 0.1.0 in development. This is phase A: profiles, site values, the resolver and `{{ seo() }}`. The SEO override field, JSON-LD, sitemaps, site-root files and tracking follow. See `craft-optimiser/DECISIONS.md` in the Parallelogram workspace. Not yet listed on the Craft Plugin Store.
+> **Status:** 0.1.0 in development: profiles, site values, the resolver, `{{ seo() }}`, the SEO field and JSON-LD are in. Sitemaps, site-root files and tracking follow. See `craft-optimiser/DECISIONS.md` in the Parallelogram workspace. Not yet listed on the Craft Plugin Store.
 
 ## Requirements
 
@@ -70,7 +70,7 @@ Set values before calling it:
 
 Keys: `title`, `description`, `image` (an asset or an absolute URL), `canonical`, `robots`, `ogType`, `ogTitle` and `ogDescription`. Setting a key to null or an empty string clears it. An unknown key is an error.
 
-`seo.meta()` returns the resolved values for templates of your own, e.g. `seo.meta().openGraph.share.title`. `seo.schema({...})` collects JSON-LD nodes; they are output from phase C.
+`seo.meta()` returns the resolved values for templates of your own, e.g. `seo.meta().openGraph.share.title`. Add to the page's JSON-LD with `seo.schema({...})` (see [JSON-LD](#json-ld)).
 
 ### What it outputs
 
@@ -79,8 +79,72 @@ Keys: `title`, `description`, `image` (an asset or an absolute URL), `canonical`
 - The canonical URL: the element's URL with every query parameter removed except the allowed ones (`page` by default). Later pages of a paginated listing are canonical to themselves.
 - hreflang links to the element's versions in other sites, plus `x-default` to the primary site's version, when it is live in more than one site
 - Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale`, `og:image` with its size and alt text) and Twitter card tags (`summary_large_image` with an image, `summary` without)
+- One `<script type="application/ld+json">` with the page's JSON-LD graph
 
-Every value is HTML-escaped.
+Every value is HTML-escaped. In the JSON-LD, `<`, `>` and `&` are written as `\u003C`, `\u003E` and `\u0026`, so no value can end the script.
+
+## JSON-LD
+
+`{{ seo() }}` ends with one JSON-LD `@graph`, whose nodes refer to each other by `@id`:
+
+| Node | `@id` | From |
+|---|---|---|
+| Organization | `{site}/#organization` | **Site values → Organisation**: its schema.org type (`Organization` by default, e.g. `LocalBusiness`), name (the site name when blank), logo (at its own size) and profiles elsewhere (`sameAs`). Left out when nothing names it. |
+| WebSite | `{site}/#website` | The site name and language, the Organization as `publisher`, and a `SearchAction` when the site search URL contains `{search_term_string}`. |
+| WebPage | `{page}#webpage` | The page's title, description, canonical URL, language and sharing image, `isPartOf` the WebSite. |
+| BreadcrumbList | `{page}#breadcrumb` | The home page, the element's ancestors in a structure (those with URLs), then the element. Left out when the trail is a single step, e.g. on the home page. |
+| Main entity | `{page}#primary` | The profile's schema type and property mapping (below). |
+
+`{site}` is the site's base URL and `{page}` the canonical URL. JSON-LD is output whatever the page's robots value; search engines ignore it on pages they don't index.
+
+### Schema types and properties
+
+A profile's **schema type** says what its pages are about. A page type (`WebPage`, `AboutPage`, `CollectionPage`, `ContactPage`, `FAQPage`, `ItemPage`, `ProfilePage` and the other WebPage types) types the WebPage node itself. Any other type (`Product`, `Article`, `Place`, `Event` and so on) is a separate main entity at `{page}#primary`, with the WebPage as its `mainEntityOfPage` and it as the WebPage's `mainEntity`. Without a schema type, the page is a plain `WebPage`.
+
+The main entity always gets a `name` (the title chain's value, before overrides and patterns), `description`, `url` and `image` (the sharing image). Articles (`Article`, `BlogPosting`, `NewsArticle` and so on) also get a `headline` and the Organization as `publisher`.
+
+Map more properties in the profile, one `property: chain` per line:
+
+```
+sku: sku
+offers.price: price -> rrp
+offers.priceCurrency: "AUD"
+offers.availability: stockStatus
+author.name: authorName, "IF Architecture"
+```
+
+- Each chain is tried step by step, as for titles. A step in quotes is a fixed value. `default` gives nothing (there is no site default for a schema property).
+- Dots make nested objects. `offers`, `address`, `geo`, `brand`, `author` and `aggregateRating` are typed for you (`Offer`, `PostalAddress`, `GeoCoordinates`, `Brand`, `Person`, `AggregateRating`).
+- An `availability` such as `in stock` or `OUT_OF_STOCK` is written as its schema.org URL (`https://schema.org/InStock`).
+- Dates are written in ISO 8601 when a field gives a date.
+- Mapped properties replace the built-in ones of the same name.
+
+Product schema doesn't need Commerce: map prices and availability from whatever fields hold them.
+
+### Adding to the graph in templates
+
+Call `seo.schema({...})` before `seo()`. A node whose `@id` matches one already in the graph is merged into it: its keys replace that node's, and a key set to null removes it. Any other node is added to the end.
+
+```twig
+{% do seo.schema({
+    '@id': entry.url ~ '#primary',
+    '@type': 'Place',
+    address: { '@type': 'PostalAddress', addressLocality: 'Elsternwick' },
+}) %}
+{% do seo.schema({ '@type': 'Event', name: 'Open house', startDate: '2026-12-05' }) %}
+```
+
+### Changing the graph from a module
+
+```php
+use parallelogram\seo\events\ModifyGraphEvent;
+use parallelogram\seo\Plugin;
+use yii\base\Event;
+
+Event::on(Plugin::class, Plugin::EVENT_MODIFY_GRAPH, function (ModifyGraphEvent $event) {
+    // $event->graph is the list of nodes, after the template's; $event->element is the page's element, if any.
+});
+```
 
 ## The SEO field
 
@@ -104,8 +168,8 @@ With Parallelogram Images installed and a `social` size set defined (1200×630, 
 
 ## Control panel
 
-- **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, and the patterns, per site.
-- **SEO → Profiles** (admins): the profiles in project config. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
+- **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, the patterns, and the organisation (type, name, logo, profiles elsewhere and site search URL), per site.
+- **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
 - **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, and the title and description lengths the SEO field's preview counts against.
 
 ## Moving values between environments
@@ -117,7 +181,7 @@ php craft p-seo/values/export values.json
 php craft p-seo/values/import values.json
 ```
 
-Default image IDs are carried as they are, so they only point at the same image where asset IDs match.
+Default image and logo IDs are carried as they are, so they only point at the same image where asset IDs match.
 
 ## Caching
 

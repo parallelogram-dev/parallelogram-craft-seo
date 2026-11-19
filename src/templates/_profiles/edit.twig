@@ -48,12 +48,24 @@
         code: true,
     }) }}
 
+    {% set schema = profile ? profile.schema : null %}
+
     {{ forms.textField({
         label: 'Schema type'|t('p-seo'),
-        instructions: 'The schema.org type for this content, e.g. `Article` or `Product`.'|t('p-seo'),
+        instructions: 'The schema.org type of the page’s main entity, e.g. `Article`, `Product` or `Place`. A page type such as `AboutPage` or `CollectionPage` describes the page itself. Leave blank for a plain `WebPage`.'|t('p-seo'),
         id: 'schemaType',
         name: 'schemaType',
-        value: profile ? profile.schemaType : '',
+        value: schema ? schema.type : '',
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Schema properties'|t('p-seo'),
+        instructions: 'One `property: chain` per line. Dots make nested objects (`offers.price: price`), and a step in quotes is a fixed value (`offers.priceCurrency: "AUD"`). Name, description, image and URL are filled in for you.'|t('p-seo'),
+        id: 'schemaProperties',
+        name: 'schemaProperties',
+        value: schema ? schema.toLines() : '',
+        rows: 6,
+        code: true,
     }) }}
 
     {% if profile %}

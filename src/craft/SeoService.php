@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace parallelogram\seo\craft;
 
 use craft\base\ElementInterface;
+use craft\models\Site;
 use parallelogram\seo\meta\Meta;
 use parallelogram\seo\meta\MetaBuilder;
+use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\PageContext;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\values\SiteValuesRepositoryInterface;
 use yii\base\InvalidConfigException;
 
 /**
- * Resolves a page's meta: the site's values, the element's cached meta, the
- * request, and whatever the template set.
+ * Resolves a page's meta and JSON-LD: the site's values, the element's
+ * cached meta, the request, and whatever the template set.
  *
  * GraphQL support (planned for v1.1) can call this service directly.
  *
@@ -36,6 +38,31 @@ final readonly class SeoService
         $values = $this->values->forSite($siteId);
 
         return $this->builder->build($this->elements->resolve($element, $values), $values, $page, $template);
+    }
+
+    /**
+     * Resolves everything `{{ seo() }}` outputs for a page: its meta and its
+     * JSON-LD graph, with the template's nodes merged in.
+     *
+     * @param list<array<array-key, mixed>> $nodes Nodes the template added with `seo.schema(...)`.
+     *
+     * @throws InvalidConfigException When the element's profile keys or the logo's URL can't be read.
+     */
+    public function page(
+        ?ElementInterface $element,
+        Site $site,
+        PageContext $page,
+        TemplateOverrides $template,
+        array $nodes = [],
+    ): Page {
+        $values   = $this->values->forSite((int) $site->id);
+        $resolved = $this->elements->resolve($element, $values);
+        $meta     = $this->builder->build($resolved, $values, $page, $template);
+
+        return new Page(
+            $meta,
+            Graphs::graph(Graphs::site($site, $values), $meta, $resolved->facts->entity, $element, $nodes),
+        );
     }
 
     /**

@@ -31,7 +31,10 @@ final readonly class DbSiteValuesRepository implements SiteValuesRepositoryInter
                 ->one(),
         );
 
-        return SiteValues::fromArray(['tracking' => Json::decodeIfJson(Read::string($row['tracking'] ?? null))] + $row);
+        return SiteValues::fromArray([
+            'identity' => Json::decodeIfJson(Read::string($row['identity'] ?? null)),
+            'tracking' => Json::decodeIfJson(Read::string($row['tracking'] ?? null)),
+        ] + $row);
     }
 
     /**
@@ -41,6 +44,7 @@ final readonly class DbSiteValuesRepository implements SiteValuesRepositoryInter
     public function save(int $siteId, SiteValues $values): void
     {
         $columns             = $values->toArray();
+        $columns['identity'] = Json::encode($values->identity->toArray());
         $columns['tracking'] = Json::encode($values->tracking);
 
         Db::upsert(self::TABLE, ['siteId' => $siteId] + $columns, $columns);

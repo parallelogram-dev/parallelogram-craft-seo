@@ -43,6 +43,7 @@ final class Install extends Migration
             'defaultImageId'     => $this->integer(),
             'titlePattern'       => $this->string()->notNull(),
             'descriptionPattern' => $this->string()->notNull(),
+            'identity'           => $this->text(),
             'tracking'           => $this->text(),
             'dateCreated'        => $this->dateTime()->notNull(),
             'dateUpdated'        => $this->dateTime()->notNull(),

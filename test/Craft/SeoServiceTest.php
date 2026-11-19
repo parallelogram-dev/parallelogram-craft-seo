@@ -11,6 +11,7 @@ use parallelogram\craftkit\cache\Tag;
 use parallelogram\craftkit\craft\CraftTagCollector;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\craft\ElementInputs;
+use parallelogram\seo\craft\FieldOverrides;
 use parallelogram\seo\craft\ResolvedElements;
 use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
@@ -23,6 +24,8 @@ use parallelogram\seo\profiles\Chains;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
@@ -32,6 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
+use function array_column;
 use function in_array;
 
 /**
@@ -90,6 +94,43 @@ final class SeoServiceTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function buildsTheGraphWithTheMainEntityAndTheTemplatesNodes(): void
+    {
+        $section = Craft::$app->getEntries()->getSectionByHandle('pages');
+        Services::profiles()->save(new Profile(
+            self::PROFILE,
+            new ProfileKey(ProfileTarget::Section, (string) $section?->uid),
+            new Chains(new Chain(['slug'])),
+            new SchemaMapping('Product', ['sku' => new Chain(['slug'])]),
+        ));
+        $page       = $this->makePage();
+        $page->slug = 'church-house';
+        Craft::$app->getElements()->saveElement($page);
+
+        $graph = Services::seo(new Settings())->page(
+            $page,
+            Craft::$app->getSites()->getPrimarySite(),
+            self::context(),
+            new TemplateOverrides(),
+            [['@id' => 'http://localhost/church-house#primary', 'brand' => 'IF']],
+        )->graph;
+        $primary = $graph[3] ?? [];
+
+        static::assertSame(
+            [['Organization', 'WebSite', 'WebPage', 'Product'], 'church-house', 'church-house', 'IF'],
+            [
+                array_column($graph, column_key: '@type'),
+                $primary['name'] ?? null,
+                $primary['sku'] ?? null,
+                $primary['brand'] ?? null,
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function cachesAnElementsMetaUntilItsSiteChanges(): void
     {
         self::slugProfile();
@@ -108,6 +149,21 @@ final class SeoServiceTest extends TestCase
             $cached,
             self::title($page),
         ]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function namesTheHomeCrumbAfterCraftsSiteWhenTheSeoNameIsBlank(): void
+    {
+        $site   = Craft::$app->getSites()->getPrimarySite();
+        $inputs = new ElementInputs(Services::profiles(), new FieldOverrides(), [$site], xDefault: false);
+
+        static::assertEquals(
+            [new Crumb($site->getName(), (string) $site->getBaseUrl())],
+            $inputs->input($this->makePage(), new SiteValues())->source->links->crumbs,
+        );
     }
 
     /**
@@ -159,6 +215,22 @@ final class SeoServiceTest extends TestCase
             self::title($draft),
             self::title($new),
         ]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function startsTheTrailAtAnUnknownSitesHomeWithoutAUrl(): void
+    {
+        $elsewhere     = clone Craft::$app->getSites()->getPrimarySite();
+        $elsewhere->id = 999_999;
+        $inputs        = new ElementInputs(Services::profiles(), new FieldOverrides(), [$elsewhere], xDefault: false);
+
+        static::assertEquals(
+            [new Crumb('IF', '')],
+            $inputs->input($this->makePage(), new SiteValues('IF'))->source->links->crumbs,
+        );
     }
 
     /**

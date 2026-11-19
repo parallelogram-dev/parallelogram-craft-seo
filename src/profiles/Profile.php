@@ -7,8 +7,9 @@ namespace parallelogram\seo\profiles;
 use parallelogram\seo\support\Read;
 
 /**
- * How to find an element's title, description and image: the fallback
- * chains for one section, entry type, category group or product type.
+ * How to find an element's title, description and image (the fallback
+ * chains), and what its main schema.org entity is, for one section, entry
+ * type, category group or product type.
  *
  * Profiles are stored in project config, so they deploy with the code.
  *
@@ -20,7 +21,7 @@ final readonly class Profile
         public string $uid,
         public ProfileKey $key,
         public Chains $chains = new Chains(),
-        public ?string $schemaType = null,
+        public ?SchemaMapping $schema = null,
     ) {}
 
     /**
@@ -33,7 +34,6 @@ final readonly class Profile
     {
         $target    = ProfileTarget::tryFrom(Read::string($config['target'] ?? null));
         $targetUid = Read::string($config['targetUid'] ?? null);
-        $schema    = Read::string($config['schemaType'] ?? null);
 
         if (null === $target || '' === $targetUid) {
             return null;
@@ -47,22 +47,23 @@ final readonly class Profile
                 Chain::from($config['description'] ?? null),
                 Chain::from($config['image'] ?? null),
             ),
-            '' === $schema ? null : $schema,
+            SchemaMapping::from(Read::string($config['schemaType'] ?? null), $config['schemaProperties'] ?? null),
         );
     }
 
     /**
-     * @return array{target: string, targetUid: string, title: list<string>, description: list<string>, image: list<string>, schemaType: string|null}
+     * @return array{target: string, targetUid: string, title: list<string>, description: list<string>, image: list<string>, schemaType: string|null, schemaProperties: array<string, list<string>>}
      */
     public function toConfig(): array
     {
         return [
-            'target'      => $this->key->target->value,
-            'targetUid'   => $this->key->uid,
-            'title'       => $this->chains->title->steps,
-            'description' => $this->chains->description->steps,
-            'image'       => $this->chains->image->steps,
-            'schemaType'  => $this->schemaType,
+            'target'           => $this->key->target->value,
+            'targetUid'        => $this->key->uid,
+            'title'            => $this->chains->title->steps,
+            'description'      => $this->chains->description->steps,
+            'image'            => $this->chains->image->steps,
+            'schemaType'       => $this->schema?->type,
+            'schemaProperties' => $this->schema?->toConfig() ?? [],
         ];
     }
 }

@@ -17,6 +17,6 @@ final readonly class ResolvedElement
         public ?string $description = null,
         public ?SocialImage $image = null,
         public OverrideValues $overrides = new OverrideValues(),
-        public Links $links = new Links(),
+        public ElementFacts $facts = new ElementFacts(),
     ) {}
 }

@@ -7,12 +7,15 @@ namespace parallelogram\seo\test\Unit\twig;
 use craft\base\ElementInterface;
 use craft\elements\Asset;
 use InvalidArgumentException;
+use JsonException;
 use parallelogram\seo\meta\Links;
 use parallelogram\seo\meta\Meta;
 use parallelogram\seo\meta\MetaRenderer;
 use parallelogram\seo\meta\OpenGraph;
+use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\Share;
 use parallelogram\seo\meta\TemplateOverrides;
+use parallelogram\seo\schema\SchemaRenderer;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -37,26 +40,34 @@ use Twig\Loader\ArrayLoader;
 #[UsesClass(Links::class)]
 #[UsesClass(OpenGraph::class)]
 #[UsesClass(Share::class)]
+#[CoversClass(Page::class)]
+#[UsesClass(SchemaRenderer::class)]
 #[Group('unit')]
 final class SeoVariableTest extends TestCase
 {
     /**
-     * Echoes the template's title, or "Resolved", and records the element.
+     * Echoes the template's title, or "Resolved", and its schema nodes as
+     * the graph, and records the element.
      */
     private static function variable(?ElementInterface &$seen = null): SeoVariable
     {
-        return new SeoVariable(static function (?ElementInterface $element, TemplateOverrides $overrides) use (
-            &$seen,
-        ): Meta {
+        return new SeoVariable(static function (
+            ?ElementInterface $element,
+            TemplateOverrides $overrides,
+            array $nodes,
+        ) use (&$seen): Page {
             $seen  = $element;
             $title = $overrides->text('title') ?? 'Resolved';
 
-            return new Meta(
-                $title,
-                $overrides->text('description'),
-                'index, follow',
-                new Links(),
-                new OpenGraph('website', '', 'en', new Share($title)),
+            return new Page(
+                new Meta(
+                    $title,
+                    $overrides->text('description'),
+                    'index, follow',
+                    new Links(),
+                    new OpenGraph('website', '', 'en', new Share($title)),
+                ),
+                $nodes,
             );
         });
     }
@@ -74,16 +85,19 @@ final class SeoVariableTest extends TestCase
     }
 
     #[Test]
-    public function collectsSchemaNodesForLater(): void
+    public function passesSchemaNodesToTheGraph(): void
     {
         $variable = self::variable();
 
         static::assertSame(['', [['@type' => 'Place']]], [
             $variable->schema(['@type' => 'Place']),
-            $variable->schemaNodes(),
+            $variable->page()->graph,
         ]);
     }
 
+    /**
+     * @throws JsonException
+     */
     #[Test]
     public function passesTheGivenElementOn(): void
     {
@@ -102,6 +116,22 @@ final class SeoVariableTest extends TestCase
         $this->expectExceptionMessage('seo.set() takes text, an asset or null.');
 
         self::variable()->set('title', [1]);
+    }
+
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function rendersTheGraphAfterTheMetaTags(): void
+    {
+        $variable = self::variable();
+        $variable->schema(['@type' => 'Place', 'name' => 'Church House']);
+
+        static::assertStringEndsWith(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Place","name":"Church House"}]}</script>'
+                . "\n",
+            $variable->render(),
+        );
     }
 
     #[Test]

@@ -8,6 +8,7 @@ use craft\base\ElementInterface;
 use craft\elements\Asset;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\ArrayHelper;
+use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Override;
 use parallelogram\seo\meta\FieldReaderInterface;
@@ -26,7 +27,8 @@ use const ENT_QUOTES;
 /**
  * Reads fallback-chain steps from a Craft element: its attributes, custom
  * fields, and related elements (`gallery[1]` is the second related asset).
- * Markup is stripped from text, and a related element gives its title.
+ * Markup is stripped from text, a related element gives its title, and a
+ * date is written in ISO 8601 (as schema.org expects).
  *
  * @internal
  */
@@ -51,6 +53,7 @@ final readonly class ElementFieldReader implements FieldReaderInterface
         return match (true) {
             is_string($value)                       => self::stripped($value),
             is_int($value) || is_float($value)      => (string) $value,
+            $value instanceof DateTimeInterface     => $value->format(DateTimeInterface::ATOM),
             $value instanceof ElementQueryInterface => self::plain($value->nth($index), index: 0),
             $value instanceof Collection            => self::plain($value->get($index), index: 0),
             $value instanceof Stringable            => self::stripped((string) $value),

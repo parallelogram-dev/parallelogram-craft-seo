@@ -45,9 +45,12 @@ final class ValuesController extends Controller
         return $this->renderTemplate('p-seo/_values/edit', [
             'site'         => $model,
             'values'       => $values,
-            'defaultImage' => null === $values->defaultImageId
+            'defaultImage' => null === $values->defaults->imageId
                 ? null
-                : Asset::find()->id($values->defaultImageId)->one(),
+                : Asset::find()->id($values->defaults->imageId)->one(),
+            'logo'         => null === $values->identity->logoId
+                ? null
+                : Asset::find()->id($values->identity->logoId)->one(),
         ]);
     }
 
@@ -63,6 +66,9 @@ final class ValuesController extends Controller
 
         $siteId                   = (int) Read::scalar($this->request->getRequiredBodyParam('siteId'));
         $posted                   = Read::array($this->request->getBodyParam('values'));
+        $identity                 = Read::array($posted['identity'] ?? null);
+        $identity['logoId']       = Read::array($identity['logoId'] ?? null)[0] ?? null;
+        $posted['identity']       = $identity;
         $posted['defaultImageId'] = Read::array($posted['defaultImageId'] ?? null)[0] ?? null;
         $posted['tracking']       ??= (new DbSiteValuesRepository())->forSite($siteId)->tracking;
 

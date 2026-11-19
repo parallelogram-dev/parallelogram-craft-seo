@@ -93,8 +93,8 @@ final class PluginTest extends TestCase
         static::assertSame(
             ['Nave | IF', 'IF | IF'],
             [
-                $this->plugin()->resolve($element, new TemplateOverrides())->title,
-                $this->plugin()->resolve(null, new TemplateOverrides())->title,
+                $this->plugin()->resolve($element, new TemplateOverrides())->meta->title,
+                $this->plugin()->resolve(null, new TemplateOverrides())->meta->title,
             ],
         );
     }

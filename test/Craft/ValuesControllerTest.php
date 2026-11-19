@@ -9,6 +9,8 @@ use parallelogram\seo\controllers\ValuesController;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,6 +18,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 use yii\web\NotFoundHttpException;
+
+use function str_contains;
 
 /**
  * @internal
@@ -68,14 +72,34 @@ final class ValuesControllerTest extends TestCase
                 'defaultImageId'     => [(string) $image->id],
                 'titlePattern'       => '{title} – {siteName}',
                 'descriptionPattern' => '{description}',
+                'identity'           => [
+                    'type'      => 'ProfessionalService',
+                    'name'      => '',
+                    'logoId'    => [(string) $image->id],
+                    'sameAs'    => "https://www.instagram.com/if\nhttps://www.linkedin.com/company/if",
+                    'searchUrl' => '',
+                ],
             ],
         ]);
 
         $saved = (new DbSiteValuesRepository())->forSite(1);
 
-        static::assertSame(
-            ['IF Architecture', 'Architecture and interiors.', $image->id, '{title} – {siteName}'],
-            [$saved->siteName, $saved->defaultDescription, $saved->defaultImageId, $saved->patterns->title],
+        static::assertEquals(
+            [
+                'IF Architecture',
+                new Defaults('Architecture and interiors.', $image->id),
+                '{title} – {siteName}',
+                new Identity(
+                    'ProfessionalService',
+                    '',
+                    $image->id,
+                    [
+                        'https://www.instagram.com/if',
+                        'https://www.linkedin.com/company/if',
+                    ],
+                ),
+            ],
+            [$saved->siteName, $saved->defaults, $saved->patterns->title, $saved->identity],
         );
     }
 
@@ -97,11 +121,17 @@ final class ValuesControllerTest extends TestCase
     public function showsTheDefaultImageOfANamedSite(): void
     {
         $image = $this->makeImage(filename: 'default-image.jpg');
-        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', defaultImageId: (int) $image->id));
+        $logo  = $this->makeImage(filename: 'logo-image.jpg');
+        (new DbSiteValuesRepository())->save(1, new SiteValues(
+            'IF',
+            new Defaults(imageId: (int) $image->id),
+            identity: new Identity(logoId: (int) $logo->id),
+        ));
+        $html = $this->render($this->get('p-seo/values/edit', ['site' => 'default']));
 
-        static::assertStringContainsString(
-            'default-image',
-            $this->render($this->get('p-seo/values/edit', ['site' => 'default'])),
+        static::assertSame(
+            [true, true],
+            [str_contains($html, 'default-image'), str_contains($html, 'logo-image')],
         );
     }
 

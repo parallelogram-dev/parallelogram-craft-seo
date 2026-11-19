@@ -13,6 +13,7 @@ use parallelogram\seo\profiles\Chains;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
@@ -22,6 +23,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 use yii\web\NotFoundHttpException;
+
+use function str_contains;
 
 /**
  * @internal
@@ -123,12 +126,13 @@ final class ProfilesControllerTest extends TestCase
     public function savesAProfileFromTheForm(): void
     {
         $this->post('p-seo/profiles/save', [
-            'id'          => self::UID,
-            'target'      => 'section:' . self::pagesSectionUid(),
-            'title'       => 'seoTitle → title',
-            'description' => 'summary, default',
-            'image'       => 'hero -> default',
-            'schemaType'  => 'Article',
+            'id'               => self::UID,
+            'target'           => 'section:' . self::pagesSectionUid(),
+            'title'            => 'seoTitle → title',
+            'description'      => 'summary, default',
+            'image'            => 'hero -> default',
+            'schemaType'       => 'Article',
+            'schemaProperties' => "author.name: authorName, \"IF Architecture\"\nwordCount: words",
         ]);
 
         static::assertEquals(
@@ -140,7 +144,10 @@ final class ProfilesControllerTest extends TestCase
                     new Chain(['summary', 'default']),
                     new Chain(['hero', 'default']),
                 ),
-                'Article',
+                new SchemaMapping('Article', [
+                    'author.name' => new Chain(['authorName', '"IF Architecture"']),
+                    'wordCount'   => new Chain(['words']),
+                ]),
             ),
             Services::profiles()->all()->byUid(self::UID),
         );
@@ -154,7 +161,31 @@ final class ProfilesControllerTest extends TestCase
     {
         $this->post('p-seo/profiles/save', ['id' => self::UID, 'target' => 'entryType:abc', 'schemaType' => '']);
 
-        static::assertNull(Services::profiles()->all()->byUid(self::UID)?->schemaType);
+        static::assertNull(Services::profiles()->all()->byUid(self::UID)?->schema);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsAProfilesSchemaTypeAndProperties(): void
+    {
+        Services::profiles()->save(new Profile(
+            self::UID,
+            new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+            schema: new SchemaMapping('Product', ['offers.price' => new Chain(['price', 'rrp'])]),
+        ));
+        $edit  = $this->render($this->get('p-seo/profiles/edit', ['uid' => self::UID]));
+        $index = $this->render($this->get('p-seo/profiles/index'));
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($edit, 'value="Product"'),
+                str_contains($edit, 'offers.price: price → rrp'),
+                str_contains($index, 'Product'),
+            ],
+        );
     }
 
     /**

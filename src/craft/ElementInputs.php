@@ -14,6 +14,7 @@ use parallelogram\seo\meta\Links;
 use parallelogram\seo\meta\OverrideSourceInterface;
 use parallelogram\seo\meta\SiteVersion;
 use parallelogram\seo\profiles\ProfileKey;
+use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\values\SiteValues;
 use yii\base\InvalidConfigException;
 
@@ -23,7 +24,8 @@ use function array_map;
  * Gathers what the resolver needs about a Craft element, and the cache tags
  * its resolved meta depends on: the element, its site, and every profile key
  * that could apply to it. A draft's links are its canonical element's, so a
- * preview shows the URLs the published page will have.
+ * preview shows the URLs the published page will have. Links include the
+ * breadcrumb trail ({@see Crumbs}).
  *
  * @internal
  */
@@ -50,6 +52,7 @@ final readonly class ElementInputs
     public function input(ElementInterface $element, SiteValues $values): ElementInput
     {
         $versions = $this->versions($element);
+        $url      = $element->getCanonical()->getUrl();
 
         return new ElementInput(
             $values,
@@ -57,8 +60,9 @@ final readonly class ElementInputs
                 $element,
                 new ElementFieldReader($element),
                 new Links(
-                    $element->getCanonical()->getUrl(),
+                    $url,
                     $this->xDefault ? Alternates::withDefault($versions) : Alternates::withoutDefault($versions),
+                    Crumbs::for($element, $this->home($element, $values), $url),
                 ),
             ),
             $this->profiles->all()->first(ProfileKeys::for($element)),
@@ -78,6 +82,24 @@ final readonly class ElementInputs
             Tag::site((int) $element->siteId),
             ...array_map(static fn(ProfileKey $key): string => $key->tag(), ProfileKeys::for($element)),
         ];
+    }
+
+    /**
+     * The first breadcrumb: the element's site's home page, named by the SEO
+     * site name or, when that is blank, Craft's site name.
+     */
+    private function home(ElementInterface $element, SiteValues $values): Crumb
+    {
+        foreach ($this->sites as $site) {
+            if ($site->id === $element->siteId) {
+                return new Crumb(
+                    '' === $values->siteName ? $site->getName() : $values->siteName,
+                    (string) $site->getBaseUrl(),
+                );
+            }
+        }
+
+        return new Crumb($values->siteName, '');
     }
 
     /**

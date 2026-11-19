@@ -13,6 +13,7 @@ use parallelogram\seo\craft\Services;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
 use parallelogram\seo\profiles\Profile;
+use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\support\Read;
 use yii\base\ErrorException;
 use yii\base\Exception;
@@ -109,7 +110,6 @@ final class ProfilesController extends Controller
 
         $request = $this->request;
         $key     = ProfileTargets::key(Read::string($request->getBodyParam('target')));
-        $schema  = Read::string($request->getBodyParam('schemaType'));
 
         if (null === $key) {
             return $this->asFailure('Choose what the profile applies to.');
@@ -123,7 +123,10 @@ final class ProfilesController extends Controller
                 Chain::from($request->getBodyParam('description')),
                 Chain::from($request->getBodyParam('image')),
             ),
-            '' === $schema ? null : $schema,
+            SchemaMapping::from(
+                Read::string($request->getBodyParam('schemaType')),
+                Read::string($request->getBodyParam('schemaProperties')),
+            ),
         ));
 
         return $this->asSuccess('Profile saved.');

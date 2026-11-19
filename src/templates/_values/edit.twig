@@ -32,7 +32,7 @@
         instructions: 'Used where a profile’s description chain reaches `default`, and for pages without a profile.'|t('p-seo'),
         id: 'defaultDescription',
         name: 'values[defaultDescription]',
-        value: values.defaultDescription,
+        value: values.defaults.description,
         rows: 3,
     }) }}
 
@@ -62,6 +62,55 @@
         id: 'descriptionPattern',
         name: 'values[descriptionPattern]',
         value: values.patterns.description,
+        code: true,
+    }) }}
+
+    <hr>
+    <h2>{{ 'Organisation'|t('p-seo') }}</h2>
+    <p class="light">{{ 'Used for the Organization and WebSite nodes in each page’s JSON-LD.'|t('p-seo') }}</p>
+
+    {{ forms.textField({
+        label: 'Type'|t('p-seo'),
+        instructions: 'The schema.org type, e.g. `Organization`, `LocalBusiness` or `ProfessionalService`.'|t('p-seo'),
+        id: 'identityType',
+        name: 'values[identity][type]',
+        value: values.identity.type,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Name'|t('p-seo'),
+        instructions: 'Leave blank to use the site name.'|t('p-seo'),
+        id: 'identityName',
+        name: 'values[identity][name]',
+        value: values.identity.name,
+    }) }}
+
+    {{ forms.elementSelectField({
+        label: 'Logo'|t('p-seo'),
+        id: 'identityLogo',
+        name: 'values[identity][logoId]',
+        elementType: 'craft\\elements\\Asset',
+        elements: logo ? [logo] : [],
+        limit: 1,
+        criteria: { kind: ['image'] },
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Profiles elsewhere'|t('p-seo'),
+        instructions: 'One URL per line, e.g. the organisation’s Instagram or LinkedIn page.'|t('p-seo'),
+        id: 'identitySameAs',
+        name: 'values[identity][sameAs]',
+        value: values.identity.sameAs|join("\n"),
+        rows: 4,
+        code: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Site search URL'|t('p-seo'),
+        instructions: 'Your search page’s URL with `{search_term_string}` where the query goes, e.g. `https://example.com/search?q={search_term_string}`. Leave blank if the site has no search.'|t('p-seo'),
+        id: 'identitySearchUrl',
+        name: 'values[identity][searchUrl]',
+        value: values.identity.searchUrl,
         code: true,
     }) }}
 {% endblock %}

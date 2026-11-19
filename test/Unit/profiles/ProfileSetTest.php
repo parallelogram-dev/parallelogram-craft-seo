@@ -10,6 +10,7 @@ use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileSet;
 use parallelogram\seo\profiles\ProfileTarget;
+use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,6 +29,7 @@ use function array_map;
 #[UsesClass(ProfileKey::class)]
 #[UsesClass(Chains::class)]
 #[UsesClass(Chain::class)]
+#[UsesClass(SchemaMapping::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class ProfileSetTest extends TestCase

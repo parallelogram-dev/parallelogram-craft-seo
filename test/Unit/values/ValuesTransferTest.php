@@ -7,6 +7,8 @@ namespace parallelogram\seo\test\Unit\values;
 use InvalidArgumentException;
 use JsonException;
 use parallelogram\seo\support\Read;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use parallelogram\seo\values\ValuesTransfer;
@@ -23,6 +25,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ValuesTransfer::class)]
 #[UsesClass(SiteValues::class)]
 #[UsesClass(Patterns::class)]
+#[UsesClass(Defaults::class)]
+#[UsesClass(Identity::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class ValuesTransferTest extends TestCase
@@ -71,7 +75,7 @@ final class ValuesTransferTest extends TestCase
     public function roundTripsSitesByHandle(): void
     {
         $sites = [
-            'default' => new SiteValues('IF Architecture', 'Architecture and interiors.', 42),
+            'default' => new SiteValues('IF Architecture', new Defaults('Architecture and interiors.', 42)),
             'chinese' => new SiteValues('IF 建筑'),
         ];
 

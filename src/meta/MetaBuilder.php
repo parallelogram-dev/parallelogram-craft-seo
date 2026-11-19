@@ -37,7 +37,8 @@ final readonly class MetaBuilder
         $request     = $page->request;
         $title       = $template->text('title') ?? $element->title;
         $description = $template->text('description') ?? $element->description;
-        $base        = null !== $element->links->url && $request->pageNum <= 1 ? $element->links->url : $request->url;
+        $links       = $element->facts->links;
+        $base        = null !== $links->url && $request->pageNum <= 1 ? $links->url : $request->url;
 
         return new Meta(
             $title,
@@ -47,7 +48,8 @@ final readonly class MetaBuilder
                 $template->text('canonical')
                 ?? $overrides->canonical
                 ?? CanonicalUrl::build($base, $request->query, $page->canonicalParams),
-                $element->links->alternates,
+                $links->alternates,
+                $links->crumbs,
             ),
             new OpenGraph(
                 $template->text('ogType') ?? 'website',

@@ -6,6 +6,10 @@ namespace parallelogram\seo\test\Craft;
 
 use craft\elements\Asset;
 use craft\elements\Entry;
+use DateInvalidTimeZoneException;
+use DateMalformedStringException;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Support\Collection;
 use Override;
 use parallelogram\seo\craft\ElementFieldReader;
@@ -31,6 +35,8 @@ final class ElementFieldReaderTest extends TestCase
 
     /**
      * @return array<string, array{mixed, string, string|null}>
+     *
+     * @throws DateInvalidTimeZoneException|DateMalformedStringException
      */
     public static function provideText(): array
     {
@@ -38,6 +44,11 @@ final class ElementFieldReaderTest extends TestCase
             'markup stripped'   => ['<p>Fish &amp; <b>chips</b></p>', 'value', ' Fish &  chips  '],
             'integer'           => [12, 'value', '12'],
             'float'             => [1.5, 'value', '1.5'],
+            'date'              => [
+                new DateTimeImmutable('2026-11-19 09:30:00', new DateTimeZone('Australia/Melbourne')),
+                'value',
+                '2026-11-19T09:30:00+11:00',
+            ],
             'stringable markup' => [new Markup('<em>Hi</em>', 'UTF-8'), 'value', ' Hi '],
             'collection item'   => [new Collection(['a', 'b']), 'value[1]', 'b'],
             'array'             => [['a'], 'value', null],

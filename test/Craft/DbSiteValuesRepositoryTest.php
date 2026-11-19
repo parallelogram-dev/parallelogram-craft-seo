@@ -7,6 +7,8 @@ namespace parallelogram\seo\test\Craft;
 use Override;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\values\Defaults;
+use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -38,7 +40,19 @@ final class DbSiteValuesRepositoryTest extends TestCase
     public function savesAndUpdatesASitesValues(): void
     {
         $repository = new DbSiteValuesRepository();
-        $values     = new SiteValues('IF', 'Architecture.', null, new Patterns('{title}'), ['ga4' => 'G-1']);
+        $values     = new SiteValues(
+            'IF',
+            new Defaults('Architecture.'),
+            new Patterns('{title}'),
+            new Identity(
+                'LocalBusiness',
+                'IF Pty Ltd',
+                null,
+                ['https://www.instagram.com/if'],
+                'https://x.test/?q={search_term_string}',
+            ),
+            ['ga4' => 'G-1'],
+        );
 
         $repository->save(1, new SiteValues('Old'));
         $repository->save(1, $values);

@@ -20,8 +20,9 @@ use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
 use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
+use parallelogram\seo\events\ModifyGraphEvent;
 use parallelogram\seo\fields\SeoField;
-use parallelogram\seo\meta\Meta;
+use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
 use parallelogram\seo\twig\SeoExtension;
@@ -36,8 +37,9 @@ use yii\base\InvalidConfigException;
 use function assert;
 
 /**
- * Parallelogram SEO: meta tags, Open Graph and hreflang links from fallback
- * profiles that deploy with the code, and site values editors manage.
+ * Parallelogram SEO: meta tags, Open Graph, hreflang links and JSON-LD from
+ * fallback profiles that deploy with the code, and site values editors
+ * manage.
  *
  * @api
  *
@@ -45,6 +47,12 @@ use function assert;
  */
 final class Plugin extends BasePlugin
 {
+    /**
+     * Fired with a {@see ModifyGraphEvent} before a page's JSON-LD graph is
+     * rendered, so modules can add, change or remove nodes.
+     */
+    public const string EVENT_MODIFY_GRAPH = 'modifyGraph';
+
     public const string PERMISSION_EDIT_ROOT_FILES = 'p-seo:editRootFiles';
 
     public const string PERMISSION_EDIT_VALUES = 'p-seo:editValues';
@@ -133,22 +141,25 @@ final class Plugin extends BasePlugin
     }
 
     /**
-     * Resolves meta for the given element (or the one the URL matched) on the
-     * current site and request.
+     * Resolves the meta and JSON-LD for the given element (or the one the URL
+     * matched) on the current site and request.
      *
-     * @throws InvalidConfigException When the request or the element's profile keys can't be read.
+     * @param list<array<array-key, mixed>> $nodes Nodes the template added with `seo.schema(...)`.
+     *
+     * @throws InvalidConfigException When the request, the element's profile keys or the logo's URL can't be read.
      * @throws SiteNotFoundException When there is no current site.
      */
-    public function resolve(?ElementInterface $element, TemplateOverrides $overrides): Meta
+    public function resolve(?ElementInterface $element, TemplateOverrides $overrides, array $nodes = []): Page
     {
         $element ??= MatchedElement::from(Craft::$app->getUrlManager());
         $site    = Craft::$app->getSites()->getCurrentSite();
 
-        return $this->seo()->meta(
+        return $this->seo()->page(
             $element,
-            (int) $site->id,
+            $site,
             PageContexts::for(Craft::$app->getRequest(), $site, $this->getSettings(), Craft::$app->env ?? ''),
             $overrides,
+            $nodes,
         );
     }
 
