@@ -8,6 +8,9 @@ use InvalidArgumentException;
 use JsonException;
 use parallelogram\seo\rootfiles\RootFileTransfer;
 use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -29,6 +32,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Identity::class)]
 #[UsesClass(Patterns::class)]
 #[UsesClass(Read::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(RegionConsent::class)]
+#[UsesClass(Tracking::class)]
 #[Group('unit')]
 final class RootFileTransferTest extends TestCase
 {

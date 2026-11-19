@@ -7,6 +7,9 @@ namespace parallelogram\seo\test\Unit\values;
 use parallelogram\craftkit\cache\Tag;
 use parallelogram\craftkit\testing\RecordingInvalidator;
 use parallelogram\seo\test\TestAsset\Fake\InMemorySiteValues;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -26,6 +29,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Identity::class)]
 #[UsesClass(SiteValues::class)]
 #[UsesClass(Patterns::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(RegionConsent::class)]
+#[UsesClass(Tracking::class)]
 #[Group('unit')]
 final class SiteValuesEditorTest extends TestCase
 {

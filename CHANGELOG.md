@@ -30,3 +30,7 @@
 - Root-file bodies render in a strict Twig sandbox with a short allowlist of tags, filters, functions and tests, and `craft.entries()` for listing a section's indexable pages in llms.txt.
 - robots.txt disallows everything outside the live environment.
 - Rendered root files cached with the site's, the file's and the listed entries' tags; editing a body purges only that file on that site.
+- Tracking, per site, for the ParallelogramJS DeferTracker adapters (GA4, Google Ads, Tag Manager, Meta, TikTok, Pinterest, LinkedIn, Microsoft Advertising, HubSpot, Hotjar, Clarity, Plausible and Fathom), edited under **SEO → Tracking** with its own permission. Ids are checked against each tracker's format. Output only in the live environment.
+- `seo.trackingBody()`, outputting DeferTracker blocks with ParallelogramJS. Without it, `seo()` outputs each vendor's own snippet and `seo.trackingBody()` their no-JavaScript fallbacks.
+- Google Consent Mode v2 defaults per site, with region defaults and `wait_for_update`, sent before any tag, and updated by a `p-seo:consent` event on `window`.
+- `seo.nonce(...)`, giving tracking scripts a CSP nonce.

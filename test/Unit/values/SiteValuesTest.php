@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace parallelogram\seo\test\Unit\values;
 
 use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\Provider;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -23,6 +27,10 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Defaults::class)]
 #[UsesClass(Identity::class)]
 #[UsesClass(Read::class)]
+#[UsesClass(Tracking::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(Provider::class)]
+#[UsesClass(RegionConsent::class)]
 #[Group('unit')]
 final class SiteValuesTest extends TestCase
 {
@@ -57,9 +65,29 @@ final class SiteValuesTest extends TestCase
                 'sameAs'    => ['https://www.instagram.com/ifarchitecture'],
                 'searchUrl' => 'https://example.test/search?q={search_term_string}',
             ],
-            'tracking'           => ['ga4' => 'G-123'],
+            'tracking'           => [
+                'ids'                => ['ga4' => 'G-ABC123'],
+                'useParallelogramJs' => false,
+                'consent'            => [
+                    'enabled'       => true,
+                    'states'        => Consent::DEFAULT_STATES,
+                    'waitForUpdate' => 500,
+                    'regions'       => [],
+                ],
+            ],
         ];
 
         static::assertSame($data, SiteValues::fromArray($data)->toArray());
+    }
+
+    #[Test]
+    public function swapsInNewTracking(): void
+    {
+        $tracking = new Tracking(['gtm' => 'GTM-ABCD12']);
+
+        static::assertEquals(
+            new SiteValues('IF', tracking: $tracking),
+            (new SiteValues('IF', tracking: new Tracking(['ga4' => 'G-ABC123'])))->withTracking($tracking),
+        );
     }
 }

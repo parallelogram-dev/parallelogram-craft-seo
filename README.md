@@ -80,6 +80,7 @@ Keys: `title`, `description`, `image` (an asset or an absolute URL), `canonical`
 - hreflang links to the element's versions in other sites, plus `x-default` to the primary site's version, when it is live in more than one site
 - Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale`, `og:image` with its size and alt text) and Twitter card tags (`summary_large_image` with an image, `summary` without)
 - One `<script type="application/ld+json">` with the page's JSON-LD graph
+- In the live environment only: Google Consent Mode defaults and, for sites that don't use ParallelogramJS, each tracker's own snippet (see [Tracking](#tracking))
 
 Every value is HTML-escaped. In the JSON-LD, `<`, `>` and `&` are written as `\u003C`, `\u003E` and `\u0026`, so no value can end the script.
 
@@ -290,9 +291,65 @@ If a saved body fails when it's served (an entry it lists breaks it, say), dev m
 
 Rendered files are cached with the site's tag, the file's tags and the tags of any entries `craft.entries()` listed. Saving or resetting a body purges only that file on that site. Changing a file's project config entry, including on deploy, purges it on every site. Saving site values purges the whole site, root files included.
 
+## Tracking
+
+Each site's trackers and Google Consent Mode defaults are set under **SEO → Tracking**. Nothing is output outside the live environment, so staging and local copies never load a tracker.
+
+Trackers are the ParallelogramJS DeferTracker adapters, by the name ParallelogramJS registers them under:
+
+| Name | Tracker | Id |
+|---|---|---|
+| `ga4` | Google Analytics 4 | `G-XXXXXXX` |
+| `google-ads` | Google Ads | `AW-123456789` |
+| `gtm` | Google Tag Manager | `GTM-XXXXXX` |
+| `meta-pixel` | Meta Pixel | the pixel id |
+| `tiktok-pixel` | TikTok Pixel | the pixel id |
+| `pinterest-tag` | Pinterest Tag | the tag id |
+| `linkedin-insight` | LinkedIn Insight Tag | the partner id |
+| `bing-uet` | Microsoft Advertising (UET) | the UET tag id |
+| `hubspot` | HubSpot | the hub id |
+| `hotjar` | Hotjar | the site id |
+| `clarity` | Microsoft Clarity | the project id |
+| `plausible` | Plausible | the site domain, or a site-script id starting `pa-` |
+| `fathom` | Fathom | the site id |
+
+An id that doesn't look like its tracker's isn't saved, and nothing is output for it.
+
+### With ParallelogramJS
+
+Call `seo.trackingBody()` at the end of the body, inside the element ParallelogramJS observes:
+
+```twig
+    {{ seo.trackingBody() }}
+</body>
+```
+
+It outputs a DeferTracker block per tracker, such as `<script type="application/json" data-defer-tracker="ga4">{"id":"G-XXXXXXX"}</script>`. Register the adapters the site uses in its JavaScript, as the ParallelogramJS trackers guide describes, and register `gtm` with its container id. With Consent Mode on, each block also names the consent category it waits for: `analytics` for GA4, Hotjar and Clarity, `marketing` for the advertising trackers and HubSpot, and none for Tag Manager, Plausible and Fathom. Give ParallelogramJS a resolver with `setTrackerConsent()`.
+
+### Without ParallelogramJS
+
+Turn off **Load trackers with ParallelogramJS**. `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn. These load straight away, and only Google's tags follow Consent Mode, so a site that needs consent for the others should use ParallelogramJS or its consent platform's own blocking.
+
+### Consent Mode
+
+With **Send consent defaults** on, `seo()` outputs `gtag('consent', 'default', …)` with the site's defaults, a `wait_for_update` and any region defaults, before anything that loads a Google tag. Call `seo()` above any other script that loads one. A consent banner updates consent by dispatching an event:
+
+```js
+window.dispatchEvent(new CustomEvent('p-seo:consent', {
+    detail: { analytics_storage: 'granted', ad_storage: 'denied' },
+}));
+```
+
+With ParallelogramJS, also call `reevaluateTrackerConsent()` so waiting trackers start.
+
+### Content Security Policy
+
+Pass the page's nonce before calling `seo()`: `{% do seo.nonce(cspNonce) %}`. It's added to every script the plugin outputs, and ParallelogramJS adapters use a block's nonce for the scripts they add unless `configureDeferTracker({ nonce })` gives another.
+
 ## Control panel
 
 - **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, the patterns, and the organisation (type, name, logo, profiles elsewhere and site search URL), per site.
+- **SEO → Tracking** (permission: *Edit tracking and consent defaults*): each site's tracker ids, whether ParallelogramJS loads them, and the Consent Mode defaults.
 - **SEO → Root files** (permission: *Edit site-root files*): each site's bodies, with a preview. Admins can also change where a file is served, its content type and, for files they added, its path, and add or remove files. These are project config changes, so only where admin changes are allowed.
 - **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties, index page and sitemap rules. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
 - **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, and the title and description lengths the SEO field's preview counts against.
@@ -310,7 +367,7 @@ Default image and logo IDs are carried as they are, so they only point at the sa
 
 ## Caching
 
-Each element's resolved meta is cached per site and carries the cache tags it was resolved under (the element, its site, the profiles that could apply to it and its index page), which Parallelogram Cache uses to purge pages. The organisation's logo is cached with its asset's tag. Saving site values purges the whole site. Adding, changing or removing a profile, including by applying project config on deploy, purges its section, entry type, category group or product type. Drafts, revisions and unsaved elements are always resolved fresh. Saving an element purges its own meta, so changes in its SEO field show straight away.
+Each element's resolved meta is cached per site and carries the cache tags it was resolved under (the element, its site, the profiles that could apply to it and its index page), which Parallelogram Cache uses to purge pages. The organisation's logo is cached with its asset's tag. Saving site values or tracking purges the whole site. Adding, changing or removing a profile, including by applying project config on deploy, purges its section, entry type, category group or product type. Drafts, revisions and unsaved elements are always resolved fresh. Saving an element purges its own meta, so changes in its SEO field show straight away.
 
 ### Testing behind Cloudflare
 

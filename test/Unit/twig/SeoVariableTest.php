@@ -16,6 +16,13 @@ use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\Share;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\schema\SchemaRenderer;
+use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\Provider;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracker;
+use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\tracking\TrackingRenderer;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,6 +35,9 @@ use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 use Twig\Loader\ArrayLoader;
+
+use function str_contains;
+use function str_ends_with;
 
 /**
  * @internal
@@ -42,34 +52,62 @@ use Twig\Loader\ArrayLoader;
 #[UsesClass(Share::class)]
 #[CoversClass(Page::class)]
 #[UsesClass(SchemaRenderer::class)]
+#[UsesClass(Tracking::class)]
+#[UsesClass(TrackingRenderer::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(Provider::class)]
+#[UsesClass(Tracker::class)]
+#[UsesClass(RegionConsent::class)]
+#[UsesClass(Read::class)]
 #[Group('unit')]
 final class SeoVariableTest extends TestCase
 {
     /**
      * Echoes the template's title, or "Resolved", and its schema nodes as
-     * the graph, and records the element.
+     * the graph, and records the element. Tracking is the given one, or none,
+     * as outside the live environment.
      */
-    private static function variable(?ElementInterface &$seen = null): SeoVariable
+    private static function variable(?ElementInterface &$seen = null, ?Tracking $tracking = null): SeoVariable
     {
-        return new SeoVariable(static function (
-            ?ElementInterface $element,
-            TemplateOverrides $overrides,
-            array $nodes,
-        ) use (&$seen): Page {
-            $seen  = $element;
-            $title = $overrides->text('title') ?? 'Resolved';
+        return new SeoVariable(
+            static function (
+                ?ElementInterface $element,
+                TemplateOverrides $overrides,
+                array $nodes,
+            ) use (&$seen): Page {
+                $seen  = $element;
+                $title = $overrides->text('title') ?? 'Resolved';
 
-            return new Page(
-                new Meta(
-                    $title,
-                    $overrides->text('description'),
-                    'index, follow',
-                    new Links(),
-                    new OpenGraph('website', '', 'en', new Share($title)),
-                ),
-                $nodes,
-            );
-        });
+                return new Page(
+                    new Meta(
+                        $title,
+                        $overrides->text('description'),
+                        'index, follow',
+                        new Links(),
+                        new OpenGraph('website', '', 'en', new Share($title)),
+                    ),
+                    $nodes,
+                );
+            },
+            static fn(): ?Tracking => $tracking,
+        );
+    }
+
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function addsConsentDefaultsToTheHeadWithTheNonce(): void
+    {
+        $variable = self::variable(tracking: new Tracking(consent: new Consent(enabled: true)));
+
+        static::assertSame(['', true], [
+            $variable->nonce('abc123'),
+            str_ends_with(
+                $variable->render(),
+                TrackingRenderer::head(new Tracking(consent: new Consent(enabled: true)), nonce: 'abc123'),
+            ),
+        ]);
     }
 
     /**
@@ -82,6 +120,34 @@ final class SeoVariableTest extends TestCase
         $twig->addExtension(new SeoExtension(self::variable()));
 
         static::assertStringStartsWith('<title>Contact</title>', $twig->render('page'));
+    }
+
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function leavesTrackingOutWhereThereIsNone(): void
+    {
+        $variable = self::variable();
+
+        static::assertSame(['', false], [
+            (string) $variable->trackingBody(),
+            str_contains($variable->render(), 'gtag'),
+        ]);
+    }
+
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function outputsTrackingBlocksForTheBody(): void
+    {
+        $variable = self::variable(tracking: new Tracking(['clarity' => 'abcd1234']));
+
+        static::assertSame(
+            '<script type="application/json" data-defer-tracker="clarity">{"id":"abcd1234"}</script>',
+            (string) $variable->trackingBody(),
+        );
     }
 
     #[Test]

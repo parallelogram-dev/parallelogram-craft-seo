@@ -45,7 +45,7 @@ final readonly class DbSiteValuesRepository implements SiteValuesRepositoryInter
     {
         $columns             = $values->toArray();
         $columns['identity'] = Json::encode($values->identity->toArray());
-        $columns['tracking'] = Json::encode($values->tracking);
+        $columns['tracking'] = Json::encode($values->tracking->toArray());
 
         Db::upsert(self::TABLE, ['siteId' => $siteId] + $columns, $columns);
     }

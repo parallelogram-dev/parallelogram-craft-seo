@@ -1,0 +1,89 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = 'Tracking'|t('p-seo') %}
+{% set selectedSubnavItem = 'tracking' %}
+{% set fullPageForm = true %}
+
+{% block content %}
+    {{ actionInput('p-seo/tracking/save') }}
+    {{ redirectInput('p-seo/tracking/' ~ site.handle) }}
+    {{ hiddenInput('siteId', site.id) }}
+
+    {% if craft.app.isMultiSite %}
+        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
+            {% for other in craft.app.sites.allSites %}
+                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/tracking/' ~ other.handle) }}">{{ other.name }}</a>
+            {% endfor %}
+        </nav>
+        <hr>
+    {% endif %}
+
+    <p>{{ 'Trackers and consent defaults are only output in the live environment.'|t('p-seo') }}</p>
+
+    {{ forms.lightswitchField({
+        label: 'Load trackers with ParallelogramJS'|t('p-seo'),
+        instructions: 'On: `seo.trackingBody()` outputs DeferTracker blocks that ParallelogramJS loads after the first interaction. Off: `seo()` outputs each vendor’s own snippet.'|t('p-seo'),
+        id: 'useParallelogramJs',
+        name: 'tracking[useParallelogramJs]',
+        on: tracking.useParallelogramJs,
+    }) }}
+
+    <h2>{{ 'Trackers'|t('p-seo') }}</h2>
+
+    {% for provider in providers %}
+        {{ forms.textField({
+            label: provider.label(),
+            id: 'tracking-' ~ provider.value,
+            name: 'tracking[ids][' ~ provider.value ~ ']',
+            value: tracking.ids[provider.value] ?? '',
+            code: true,
+            errors: provider.value in invalid ? ['This doesn’t look like a {label} id.'|t('p-seo', { label: provider.label() })] : [],
+        }) }}
+    {% endfor %}
+
+    <hr>
+    <h2>{{ 'Google Consent Mode'|t('p-seo') }}</h2>
+
+    {{ forms.lightswitchField({
+        label: 'Send consent defaults'|t('p-seo'),
+        instructions: 'Outputs `gtag(\'consent\', \'default\', …)` before any tag. A consent banner updates it with `window.dispatchEvent(new CustomEvent(\'p-seo:consent\', { detail: { analytics_storage: \'granted\' } }))`.'|t('p-seo'),
+        id: 'consentEnabled',
+        name: 'tracking[consent][enabled]',
+        on: tracking.consent.enabled,
+    }) }}
+
+    {% for type in consentTypes %}
+        {{ forms.selectField({
+            label: type,
+            id: 'consent-' ~ type,
+            name: 'tracking[consent][states][' ~ type ~ ']',
+            value: tracking.consent.states[type] ?? 'denied',
+            options: [
+                { label: 'Denied'|t('p-seo'), value: 'denied' },
+                { label: 'Granted'|t('p-seo'), value: 'granted' },
+            ],
+        }) }}
+    {% endfor %}
+
+    {{ forms.textField({
+        label: 'Wait for update (ms)'|t('p-seo'),
+        instructions: 'How long tags wait for a banner’s update before using the defaults.'|t('p-seo'),
+        id: 'waitForUpdate',
+        name: 'tracking[consent][waitForUpdate]',
+        value: tracking.consent.waitForUpdate,
+        type: 'number',
+        min: 0,
+        size: 6,
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Region defaults'|t('p-seo'),
+        instructions: 'One line per group of regions, e.g. `AU, NZ: analytics_storage=granted, ad_storage=denied`. Regions are ISO country or subdivision codes.'|t('p-seo'),
+        id: 'consentRegions',
+        name: 'tracking[consent][regions]',
+        value: tracking.consent.regions|map(region => region.toLine())|join("\n"),
+        rows: 4,
+        code: true,
+    }) }}
+{% endblock %}

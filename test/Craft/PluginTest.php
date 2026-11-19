@@ -9,6 +9,7 @@ use craft\events\RegisterUrlRulesEvent;
 use craft\events\RegisterUserPermissionsEvent;
 use Override;
 use parallelogram\seo\craft\DbSiteValuesRepository;
+use parallelogram\seo\craft\PageTracking;
 use parallelogram\seo\craft\SitemapRoutes;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
@@ -17,6 +18,7 @@ use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -31,6 +33,7 @@ use function array_keys;
  */
 #[CoversClass(Plugin::class)]
 #[CoversClass(SitemapRoutes::class)]
+#[CoversClass(PageTracking::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class PluginTest extends TestCase
@@ -48,6 +51,8 @@ final class PluginTest extends TestCase
             [
                 'p-seo'                                              => 'p-seo/values/edit',
                 'p-seo/values/<site:{handle}>'                       => 'p-seo/values/edit',
+                'p-seo/tracking'                                     => 'p-seo/tracking/edit',
+                'p-seo/tracking/<site:{handle}>'                     => 'p-seo/tracking/edit',
                 'p-seo/profiles'                                     => 'p-seo/profiles/index',
                 'p-seo/profiles/new'                                 => 'p-seo/profiles/edit',
                 'p-seo/profiles/<uid:{uid}>'                         => 'p-seo/profiles/edit',
@@ -66,8 +71,28 @@ final class PluginTest extends TestCase
         Plugin::registerPermissions($event);
 
         static::assertSame(
-            [Plugin::PERMISSION_EDIT_VALUES, Plugin::PERMISSION_EDIT_ROOT_FILES],
+            [Plugin::PERMISSION_EDIT_VALUES, Plugin::PERMISSION_EDIT_ROOT_FILES, Plugin::PERMISSION_EDIT_TRACKING],
             array_keys(Read::array($event->permissions[0]['permissions'] ?? null)),
+        );
+    }
+
+    /**
+     * The `seo` global's tracking comes from the current site's values, and
+     * only in the live environment.
+     *
+     * @throws Throwable
+     */
+    #[Test]
+    public function outputsTrackingOnlyInTheLiveEnvironment(): void
+    {
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', tracking: new Tracking(['ga4' => 'G-ABC123'])));
+        $view    = self::view();
+        $offLive = $view->renderString('{{ seo.trackingBody() }}');
+        $this->plugin()->setSettings(['liveEnvironment' => Craft::$app->env ?? '']);
+
+        static::assertSame(
+            ['', '<script type="application/json" data-defer-tracker="ga4">{"id":"G-ABC123"}</script>'],
+            [$offLive, $view->renderString('{{ seo.trackingBody() }}')],
         );
     }
 
@@ -128,7 +153,7 @@ final class PluginTest extends TestCase
         $this->setUpCpRequest();
         $admin = $this->plugin()->getCpNavItem();
 
-        static::assertSame([[], ['values', 'rootFiles', 'profiles']], [
+        static::assertSame([[], ['values', 'tracking', 'rootFiles', 'profiles']], [
             $guest['subnav'] ?? null,
             array_keys(Read::array($admin['subnav'] ?? null)),
         ]);

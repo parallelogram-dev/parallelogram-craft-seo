@@ -70,7 +70,7 @@ final class ValuesController extends Controller
         $identity['logoId']       = Read::array($identity['logoId'] ?? null)[0] ?? null;
         $posted['identity']       = $identity;
         $posted['defaultImageId'] = Read::array($posted['defaultImageId'] ?? null)[0] ?? null;
-        $posted['tracking']       ??= (new DbSiteValuesRepository())->forSite($siteId)->tracking;
+        $posted['tracking']       = (new DbSiteValuesRepository())->forSite($siteId)->tracking->toArray();
 
         Services::editor()->save($siteId, SiteValues::fromArray($posted));
 

@@ -9,6 +9,7 @@ use parallelogram\seo\controllers\ValuesController;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\SiteValues;
@@ -36,13 +37,17 @@ final class ValuesControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
-    public function keepsTrackingIdsTheFormDoesNotPost(): void
+    public function leavesTrackingToTheTrackingPage(): void
     {
-        (new DbSiteValuesRepository())->save(1, new SiteValues('Old', tracking: ['ga4' => 'G-1']));
+        $tracking = new Tracking(['ga4' => 'G-ABC123']);
+        (new DbSiteValuesRepository())->save(1, new SiteValues('Old', tracking: $tracking));
 
-        $this->post('p-seo/values/save', ['siteId' => '1', 'values' => ['siteName' => 'New']]);
+        $this->post('p-seo/values/save', [
+            'siteId' => '1',
+            'values' => ['siteName' => 'New', 'tracking' => ['ids' => ['gtm' => 'GTM-ABCD12']]],
+        ]);
 
-        static::assertSame(['ga4' => 'G-1'], (new DbSiteValuesRepository())->forSite(1)->tracking);
+        static::assertEquals($tracking, (new DbSiteValuesRepository())->forSite(1)->tracking);
     }
 
     /**

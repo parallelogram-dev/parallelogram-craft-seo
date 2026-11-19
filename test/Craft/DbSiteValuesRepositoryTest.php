@@ -7,6 +7,8 @@ namespace parallelogram\seo\test\Craft;
 use Override;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -51,7 +53,7 @@ final class DbSiteValuesRepositoryTest extends TestCase
                 ['https://www.instagram.com/if'],
                 'https://x.test/?q={search_term_string}',
             ),
-            ['ga4' => 'G-1'],
+            new Tracking(['ga4' => 'G-ABC123'], useParallelogramJs: false, consent: new Consent(enabled: true)),
         );
 
         $repository->save(1, new SiteValues('Old'));

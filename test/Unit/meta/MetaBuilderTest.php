@@ -24,6 +24,9 @@ use parallelogram\seo\meta\Texts;
 use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Fake\UrlSocialImages;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -60,6 +63,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Patterns::class)]
 #[UsesClass(Read::class)]
 #[UsesClass(Crumb::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(RegionConsent::class)]
+#[UsesClass(Tracking::class)]
 #[Group('unit')]
 final class MetaBuilderTest extends TestCase
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace parallelogram\seo\values;
 
 use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\Tracking;
 
 /**
  * The SEO values editors manage for one site. They're stored in the
@@ -14,15 +15,12 @@ use parallelogram\seo\support\Read;
  */
 final readonly class SiteValues
 {
-    /**
-     * @param array<string, string> $tracking Tracking IDs by provider handle.
-     */
     public function __construct(
         public string $siteName = '',
         public Defaults $defaults = new Defaults(),
         public Patterns $patterns = new Patterns(),
         public Identity $identity = new Identity(),
-        public array $tracking = [],
+        public Tracking $tracking = new Tracking(),
     ) {}
 
     /**
@@ -41,12 +39,12 @@ final readonly class SiteValues
                 Read::string($data['descriptionPattern'] ?? null, default: Patterns::DEFAULT_DESCRIPTION),
             ),
             Identity::fromArray(Read::array($data['identity'] ?? null)),
-            Read::map($data['tracking'] ?? null),
+            Tracking::fromArray(Read::array($data['tracking'] ?? null)),
         );
     }
 
     /**
-     * @return array{siteName: string, defaultDescription: string, defaultImageId: int|null, titlePattern: string, descriptionPattern: string, identity: array{type: string, name: string, logoId: int|null, sameAs: list<string>, searchUrl: string}, tracking: array<string, string>}
+     * @return array{siteName: string, defaultDescription: string, defaultImageId: int|null, titlePattern: string, descriptionPattern: string, identity: array{type: string, name: string, logoId: int|null, sameAs: list<string>, searchUrl: string}, tracking: array{ids: array<string, string>, useParallelogramJs: bool, consent: array{enabled: bool, states: array<string, string>, waitForUpdate: int, regions: list<array{regions: list<string>, states: array<string, string>}>}}}
      */
     public function toArray(): array
     {
@@ -57,7 +55,16 @@ final readonly class SiteValues
             'titlePattern'       => $this->patterns->title,
             'descriptionPattern' => $this->patterns->description,
             'identity'           => $this->identity->toArray(),
-            'tracking'           => $this->tracking,
+            'tracking'           => $this->tracking->toArray(),
         ];
+    }
+
+    /**
+     * These values with different tracking, for the tracking page, which
+     * saves nothing else.
+     */
+    public function withTracking(Tracking $tracking): self
+    {
+        return new self($this->siteName, $this->defaults, $this->patterns, $this->identity, $tracking);
     }
 }

@@ -32,6 +32,9 @@ use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use parallelogram\seo\test\TestAsset\Fake\ArrayFields;
 use parallelogram\seo\test\TestAsset\Fake\PlaceholderPatterns;
 use parallelogram\seo\test\TestAsset\Fake\UrlSocialImages;
+use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
 use parallelogram\seo\values\Patterns;
@@ -73,6 +76,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ElementFacts::class)]
 #[UsesClass(Patterns::class)]
 #[UsesClass(SocialImage::class)]
+#[UsesClass(Consent::class)]
+#[UsesClass(RegionConsent::class)]
+#[UsesClass(Tracking::class)]
 #[Group('unit')]
 final class ElementResolverTest extends TestCase
 {

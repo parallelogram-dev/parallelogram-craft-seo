@@ -6,6 +6,7 @@ namespace parallelogram\seo\support;
 
 use function array_keys;
 use function is_array;
+use function is_bool;
 use function is_int;
 use function is_numeric;
 use function is_scalar;
@@ -26,6 +27,19 @@ final class Read
     public static function array(mixed $value): array
     {
         return is_array($value) ? $value : [];
+    }
+
+    /**
+     * A boolean, a lightswitch's `1` or empty string, or the default when the
+     * value is missing.
+     */
+    public static function bool(mixed $value, bool $default): bool
+    {
+        if (null === $value) {
+            return $default;
+        }
+
+        return is_bool($value) ? $value : '1' === self::scalar($value);
     }
 
     /**

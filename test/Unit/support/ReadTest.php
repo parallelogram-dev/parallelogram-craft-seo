@@ -19,6 +19,22 @@ use PHPUnit\Framework\TestCase;
 final class ReadTest extends TestCase
 {
     /**
+     * @return array<string, array{mixed, bool, bool}>
+     */
+    public static function provideBooleans(): array
+    {
+        return [
+            'missing, default on'  => [null, true, true],
+            'missing, default off' => [null, false, false],
+            'true'                 => [true, false, true],
+            'false'                => [false, true, false],
+            'lightswitch on'       => ['1', false, true],
+            'lightswitch off'      => ['', true, false],
+            'anything else'        => [['1'], true, false],
+        ];
+    }
+
+    /**
      * @return array<string, array{mixed, int|null}>
      */
     public static function provideIntegers(): array
@@ -49,6 +65,13 @@ final class ReadTest extends TestCase
     public function readsArraysOrNothing(): void
     {
         static::assertSame([['a' => 1], []], [Read::array(['a' => 1]), Read::array('a')]);
+    }
+
+    #[Test]
+    #[DataProvider('provideBooleans')]
+    public function readsBooleansAndLightswitches(mixed $value, bool $default, bool $expected): void
+    {
+        static::assertSame($expected, Read::bool($value, $default));
     }
 
     #[Test]

@@ -18,6 +18,7 @@ use craft\web\View;
 use Override;
 use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
+use parallelogram\seo\craft\PageTracking;
 use parallelogram\seo\craft\RootFileRoutes;
 use parallelogram\seo\craft\RootFileServices;
 use parallelogram\seo\craft\SeoService;
@@ -30,6 +31,7 @@ use parallelogram\seo\fields\SeoField;
 use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
 use Twig\Error\LoaderError;
@@ -42,9 +44,9 @@ use yii\base\InvalidConfigException;
 use function assert;
 
 /**
- * Parallelogram SEO: meta tags, Open Graph, hreflang links, JSON-LD and
- * sitemaps from fallback profiles that deploy with the code, and site values
- * editors manage.
+ * Parallelogram SEO: meta tags, Open Graph, hreflang links, JSON-LD,
+ * sitemaps, root files and tracking from fallback profiles that deploy with
+ * the code, and site values editors manage.
  *
  * @api
  *
@@ -67,6 +69,8 @@ final class Plugin extends BasePlugin
 
     public const string PERMISSION_EDIT_ROOT_FILES = 'p-seo:editRootFiles';
 
+    public const string PERMISSION_EDIT_TRACKING = 'p-seo:editTracking';
+
     public const string PERMISSION_EDIT_VALUES = 'p-seo:editValues';
 
     public bool $hasCpSection = true;
@@ -81,6 +85,8 @@ final class Plugin extends BasePlugin
     {
         $event->rules['p-seo']                                              = 'p-seo/values/edit';
         $event->rules['p-seo/values/<site:{handle}>']                       = 'p-seo/values/edit';
+        $event->rules['p-seo/tracking']                                     = 'p-seo/tracking/edit';
+        $event->rules['p-seo/tracking/<site:{handle}>']                     = 'p-seo/tracking/edit';
         $event->rules['p-seo/profiles']                                     = 'p-seo/profiles/index';
         $event->rules['p-seo/profiles/new']                                 = 'p-seo/profiles/edit';
         $event->rules['p-seo/profiles/<uid:{uid}>']                         = 'p-seo/profiles/edit';
@@ -98,6 +104,7 @@ final class Plugin extends BasePlugin
                 self::PERMISSION_EDIT_ROOT_FILES => [
                     'label' => 'Edit site-root files (robots.txt, llms.txt and so on)',
                 ],
+                self::PERMISSION_EDIT_TRACKING   => ['label' => 'Edit tracking and consent defaults'],
             ],
         ];
     }
@@ -124,6 +131,10 @@ final class Plugin extends BasePlugin
 
         if ($user->checkPermission(self::PERMISSION_EDIT_VALUES)) {
             $subnav['values'] = ['label' => 'Site values', 'url' => 'p-seo'];
+        }
+
+        if ($user->checkPermission(self::PERMISSION_EDIT_TRACKING)) {
+            $subnav['tracking'] = ['label' => 'Tracking', 'url' => 'p-seo/tracking'];
         }
 
         if ($user->checkPermission(self::PERMISSION_EDIT_ROOT_FILES)) {
@@ -159,7 +170,12 @@ final class Plugin extends BasePlugin
             [self::class, 'registerPermissions'],
         );
         SitemapRoutes::register(fn(): SitemapService => Services::sitemaps($this->getSettings()));
-        self::view()->registerTwigExtension(new SeoExtension(new SeoVariable($this->resolve(...))));
+        self::view()
+            ->registerTwigExtension(new SeoExtension(new SeoVariable(
+                $this->resolve(...),
+                /** @throws SiteNotFoundException When there is no current site. */
+                fn(): ?Tracking => PageTracking::current($this->getSettings(), $this->seo()),
+            )));
     }
 
     /**

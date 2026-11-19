@@ -12,6 +12,7 @@ use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\PageContext;
 use parallelogram\seo\meta\ResolvedElement;
 use parallelogram\seo\meta\TemplateOverrides;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\SiteValuesRepositoryInterface;
 use yii\base\InvalidConfigException;
 
@@ -100,5 +101,13 @@ final readonly class SeoService
     public function resolved(ElementInterface $element, int $siteId): ResolvedElement
     {
         return $this->elements->resolve($element, $this->values->forSite($siteId));
+    }
+
+    /**
+     * The site's trackers and consent defaults.
+     */
+    public function tracking(int $siteId): Tracking
+    {
+        return $this->values->forSite($siteId)->tracking;
     }
 }

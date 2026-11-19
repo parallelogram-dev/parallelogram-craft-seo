@@ -27,6 +27,7 @@ use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\Patterns;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -164,6 +165,18 @@ final class SeoServiceTest extends TestCase
             [new Crumb($site->getName(), (string) $site->getBaseUrl())],
             $inputs->input($this->makePage(), new SiteValues())->source->links->crumbs,
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function readsTheSitesTracking(): void
+    {
+        $tracking = new Tracking(['ga4' => 'G-ABC123']);
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', tracking: $tracking));
+
+        static::assertEquals($tracking, Services::seo(new Settings())->tracking(1));
     }
 
     /**
