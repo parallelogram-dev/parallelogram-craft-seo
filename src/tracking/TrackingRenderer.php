@@ -26,7 +26,9 @@ use const JSON_UNESCAPED_SLASHES;
  * Consent defaults come first in the head, before anything that loads a tag.
  * A banner updates them by dispatching
  * `new CustomEvent('p-seo:consent', { detail: { analytics_storage: 'granted' } })`
- * on `window`.
+ * on `window`. Each update is also merged into `window.pSeoConsent`, which
+ * {@see ConsentGate} reads to release held vendor snippets; a banner that
+ * runs before this script can set `window.pSeoConsent` itself.
  *
  * @api
  */
@@ -52,7 +54,9 @@ final class TrackingRenderer
     public static function body(Tracking $tracking, string $nonce = ''): string
     {
         if (! $tracking->useParallelogramJs) {
-            return VendorSnippets::body($tracking->trackers());
+            return $tracking->consent->enabled
+                ? ConsentGate::body($tracking->trackers())
+                : VendorSnippets::body($tracking->trackers());
         }
 
         $blocks = [];
@@ -107,9 +111,10 @@ final class TrackingRenderer
                 . self::attribute($nonce)
                 . '>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
                 . implode('', $calls)
+                . "if(window.pSeoConsent&&typeof window.pSeoConsent==='object'){gtag('consent','update',window.pSeoConsent);}"
                 . "window.addEventListener('"
                 . self::CONSENT_EVENT
-                . "',function(e){if(e.detail&&typeof e.detail==='object'){gtag('consent','update',e.detail);}});</script>"
+                . "',function(e){if(e.detail&&typeof e.detail==='object'){window.pSeoConsent=Object.assign({},window.pSeoConsent,e.detail);gtag('consent','update',e.detail);}});</script>"
         );
     }
 
@@ -124,7 +129,9 @@ final class TrackingRenderer
         $parts = [self::consent($tracking->consent, $nonce)];
 
         if (! $tracking->useParallelogramJs) {
-            $parts[] = VendorSnippets::head($tracking->trackers(), $nonce);
+            $parts[] = $tracking->consent->enabled
+                ? ConsentGate::head($tracking->trackers(), $nonce)
+                : VendorSnippets::head($tracking->trackers(), $nonce);
         }
 
         $html = [];

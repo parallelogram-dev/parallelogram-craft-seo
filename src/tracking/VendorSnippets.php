@@ -12,6 +12,8 @@ use function str_starts_with;
  * ParallelogramJS. They load the same scripts as the ParallelogramJS
  * adapters, straight away rather than after the first interaction.
  *
+ * When consent is required, {@see ConsentGate} holds them instead.
+ *
  * Ids are only substituted after {@see Provider::isValidId()} has passed, so
  * they hold nothing but letters, digits, dots, dashes and underscores.
  *
@@ -95,7 +97,7 @@ final class VendorSnippets
                 continue;
             }
 
-            $html[] = SnippetTemplate::fill(self::headSnippet($tracker), $tracker->id, $nonce);
+            $html[] = self::headSnippet($tracker, $nonce);
         }
 
         $gtag = GoogleTagSnippet::render($google, $nonce);
@@ -103,7 +105,15 @@ final class VendorSnippets
         return implode("\n", '' === $gtag ? $html : [$gtag, ...$html]);
     }
 
-    private static function headSnippet(Tracker $tracker): string
+    /**
+     * A tracker's head snippet with its id filled in.
+     */
+    public static function headSnippet(Tracker $tracker, string $nonce): string
+    {
+        return SnippetTemplate::fill(self::template($tracker), $tracker->id, $nonce);
+    }
+
+    private static function template(Tracker $tracker): string
     {
         if (Provider::Plausible === $tracker->provider) {
             return str_starts_with($tracker->id, 'pa-') ? self::PLAUSIBLE_SCRIPT : self::PLAUSIBLE_DOMAIN;

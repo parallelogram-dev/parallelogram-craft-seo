@@ -328,7 +328,14 @@ It outputs a DeferTracker block per tracker, such as `<script type="application/
 
 ### Without ParallelogramJS
 
-Turn off **Load trackers with ParallelogramJS**. `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn. These load straight away, and only Google's tags follow Consent Mode, so a site that needs consent for the others should use ParallelogramJS or its consent platform's own blocking.
+Turn off **Load trackers with ParallelogramJS**. `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
+
+With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode, and every other vendor with a consent category waits, as ParallelogramJS trackers do:
+
+- Its snippet is output inside `<template data-p-seo-consent="analytics">` or `"marketing"`, so none of it runs.
+- A small loader, output after them, adds a template's scripts to the page once the visitor's consent grants its category: `analytics_storage` for `analytics` (Hotjar, Clarity) and `ad_storage` for `marketing` (Meta, TikTok, Pinterest, LinkedIn, Microsoft Advertising, HubSpot). Each template is added once, with the loader's nonce.
+- Their no-JavaScript fallbacks are left out, since they would load without asking.
+- Tag Manager, Plausible and Fathom have no category, so they load straight away. Tags inside a Tag Manager container follow its own consent settings.
 
 ### Consent Mode
 
@@ -339,6 +346,8 @@ window.dispatchEvent(new CustomEvent('p-seo:consent', {
     detail: { analytics_storage: 'granted', ad_storage: 'denied' },
 }));
 ```
+
+Each event is merged into `window.pSeoConsent`, which is what releases held vendor snippets. A banner that has the visitor's earlier choice before the page's scripts run can set `window.pSeoConsent = { analytics_storage: 'granted', … }` first; `seo()` passes it to Consent Mode and the held snippets as soon as they load.
 
 With ParallelogramJS, also call `reevaluateTrackerConsent()` so waiting trackers start.
 

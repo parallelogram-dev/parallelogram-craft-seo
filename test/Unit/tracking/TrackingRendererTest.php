@@ -6,6 +6,7 @@ namespace parallelogram\seo\test\Unit\tracking;
 
 use JsonException;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\ConsentGate;
 use parallelogram\seo\tracking\GoogleTagSnippet;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\RegionConsent;
@@ -28,6 +29,7 @@ use function str_starts_with;
  */
 #[CoversClass(TrackingRenderer::class)]
 #[UsesClass(Consent::class)]
+#[UsesClass(ConsentGate::class)]
 #[UsesClass(GoogleTagSnippet::class)]
 #[UsesClass(Provider::class)]
 #[UsesClass(RegionConsent::class)]
@@ -38,6 +40,45 @@ use function str_starts_with;
 #[Group('unit')]
 final class TrackingRendererTest extends TestCase
 {
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function holdsVendorSnippetsAndTheirFallbacksWhenConsentIsRequired(): void
+    {
+        $tracking = new Tracking(
+            ['meta-pixel' => '1234567890', 'gtm' => 'GTM-ABCD12'],
+            useParallelogramJs: false,
+            consent: new Consent(enabled: true),
+        );
+        $head = TrackingRenderer::head($tracking, nonce: 'n1');
+
+        static::assertSame(
+            [true, true, false],
+            [
+                str_contains($head, '<template data-p-seo-consent="marketing"><script>!function(f,b,e,v,n,t,s)'),
+                str_contains($head, ConsentGate::loader('n1')),
+                str_contains(TrackingRenderer::body($tracking), 'facebook.com/tr'),
+            ],
+        );
+    }
+
+    /**
+     * @throws JsonException
+     */
+    #[Test]
+    public function loadsVendorSnippetsStraightAwayWhenConsentModeIsOff(): void
+    {
+        $trackers = [new Tracker(Provider::MetaPixel, '1234567890')];
+
+        static::assertSame(
+            VendorSnippets::head($trackers, nonce: 'n1'),
+            TrackingRenderer::head(new Tracking([
+                'meta-pixel' => '1234567890',
+            ], useParallelogramJs: false), nonce: 'n1'),
+        );
+    }
+
     /**
      * @throws JsonException
      */
@@ -128,7 +169,8 @@ final class TrackingRendererTest extends TestCase
             '<script nonce="n1">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
                 . "gtag('consent','default',{\"ad_storage\":\"denied\",\"analytics_storage\":\"granted\",\"wait_for_update\":750});"
                 . "gtag('consent','default',{\"ad_storage\":\"granted\",\"region\":[\"AU\"]});"
-                . "window.addEventListener('p-seo:consent',function(e){if(e.detail&&typeof e.detail==='object'){gtag('consent','update',e.detail);}});</script>",
+                . "if(window.pSeoConsent&&typeof window.pSeoConsent==='object'){gtag('consent','update',window.pSeoConsent);}"
+                . "window.addEventListener('p-seo:consent',function(e){if(e.detail&&typeof e.detail==='object'){window.pSeoConsent=Object.assign({},window.pSeoConsent,e.detail);gtag('consent','update',e.detail);}});</script>",
             TrackingRenderer::consent($consent, nonce: 'n1'),
         );
     }

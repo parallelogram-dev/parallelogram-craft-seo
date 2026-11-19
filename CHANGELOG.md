@@ -34,3 +34,4 @@
 - `seo.trackingBody()`, outputting DeferTracker blocks with ParallelogramJS. Without it, `seo()` outputs each vendor's own snippet and `seo.trackingBody()` their no-JavaScript fallbacks.
 - Google Consent Mode v2 defaults per site, with region defaults and `wait_for_update`, sent before any tag, and updated by a `p-seo:consent` event on `window`.
 - `seo.nonce(...)`, giving tracking scripts a CSP nonce.
+- With Consent Mode on and without ParallelogramJS, vendors with a consent category (Meta, TikTok, Pinterest, LinkedIn, Microsoft Advertising, HubSpot, Hotjar, Clarity) are held in inert templates until a `p-seo:consent` event grants `analytics_storage` or `ad_storage`, and their no-JavaScript fallbacks are left out. Consent so far is kept in `window.pSeoConsent`, which a banner can also set before the page loads.
