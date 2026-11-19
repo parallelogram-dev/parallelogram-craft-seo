@@ -20,6 +20,7 @@
 - Schema types and property mappings in profiles: property paths mapped to fallback chains, with fixed values in quotes, typed nested objects (`offers.price` makes an `Offer`) and schema.org availability URLs. Page types type the WebPage itself.
 - `seo.schema(...)` merges a node into the graph by `@id`, or adds it, and `Plugin::EVENT_MODIFY_GRAPH` lets modules change the graph before it is rendered.
 - Index pages in profiles: an entry UID or site URI shown in breadcrumbs between the home page and the page, and in the BreadcrumbList.
+- Breadcrumb ancestors and index pages are recorded as elements the page used, so a full-page cache purges the page when one of them is renamed.
 - Sitemaps: `/sitemap.xml` indexes `/sitemaps/{group}-{n}.xml` for each section, every single together, and each category group with URLs, paged at 1,000 URLs, with `lastmod`, hreflang links (`xhtml:link`) and one image (`image:image`) per page. Elements whose SEO field asks for `noindex` or sitemap exclusion are left out, checked in the database. `X-Robots-Tag: noindex` outside the live environment.
 - Sitemap rules in profiles: include, priority and change frequency, each from the most specific profile that sets it.
 - `Plugin::EVENT_REGISTER_SITEMAP_GROUPS` for adding sitemap groups such as Commerce product types.

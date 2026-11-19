@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\test\Craft;
 
+use Craft;
 use parallelogram\seo\craft\Crumbs;
 use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\test\TestAsset\Fake\TreeElement;
@@ -11,6 +12,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Throwable;
 
 /**
  * Breadcrumb trails for elements in and out of structures. Elements need a
@@ -103,6 +105,25 @@ final class CrumbsTest extends TestCase
                 index: new Crumb('Projects', 'https://example.test/projects'),
             ),
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function recordsEachAncestorAsAnElementThePageUsed(): void
+    {
+        $elements      = Craft::$app->getElements();
+        $projects      = self::page('Projects', url: 'https://example.test/projects');
+        $projects->id  = 71;
+        $page          = self::page('Church House', url: 'https://example.test/projects/church-house', structureId: 1);
+        $page->parents = [$projects];
+
+        $elements->startCollectingCacheInfo();
+        Crumbs::for($page, self::home(), url: 'https://example.test/projects/church-house');
+        [$dependency] = $elements->stopCollectingCacheInfo();
+
+        static::assertContains('element::71', (array) ($dependency->tags ?? []));
     }
 
     #[Test]

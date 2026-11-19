@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\craft;
 
+use Craft;
 use craft\base\ElementInterface;
 use craft\helpers\ArrayHelper;
 use parallelogram\seo\schema\Crumb;
@@ -19,6 +20,10 @@ use function in_array;
  * also an ancestor appears once. The index page is left out when it is the
  * element itself. Elements outside structures go from the home page (and
  * index page) straight to themselves.
+ *
+ * The ancestors and index page are read here rather than in a template, so
+ * each is recorded as an element the page used; a page cache then purges
+ * the page when one of them is renamed.
  *
  * @internal
  */
@@ -55,6 +60,10 @@ final class Crumbs
         $page = IndexPages::find($reference, $siteId);
         $url  = $page?->getUrl();
 
+        if (null !== $page) {
+            Craft::$app->getElements()->collectCacheInfoForElement($page);
+        }
+
         return null === $page || null === $url ? null : new Crumb(self::title($page), $url);
     }
 
@@ -76,6 +85,7 @@ final class Crumbs
                 continue;
             }
 
+            Craft::$app->getElements()->collectCacheInfoForElement($ancestor);
             $crumbs[] = new Crumb(self::title($ancestor), (string) $ancestor->getUrl());
         }
 
