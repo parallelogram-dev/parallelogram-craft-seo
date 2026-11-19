@@ -15,20 +15,18 @@ use parallelogram\seo\meta\FieldReaderInterface;
 use parallelogram\seo\profiles\Step;
 use Stringable;
 
-use function html_entity_decode;
+use function array_keys;
 use function is_float;
 use function is_int;
 use function is_string;
-use function preg_replace;
-
-use const ENT_HTML5;
-use const ENT_QUOTES;
 
 /**
  * Reads fallback-chain steps from a Craft element: its attributes, custom
  * fields, and related elements (`gallery[1]` is the second related asset).
- * Markup is stripped from text, a related element gives its title, and a
- * date is written in ISO 8601 (as schema.org expects).
+ * Markup is stripped from text and a date is written in ISO 8601 (as
+ * schema.org expects). A related element gives its title; one without a
+ * title, such as a Matrix block, gives the text of its fields, and a step
+ * that names no index joins every such block.
  *
  * @internal
  */
@@ -48,26 +46,54 @@ final readonly class ElementFieldReader implements FieldReaderInterface
         };
     }
 
-    private static function plain(mixed $value, int $index): ?string
+    private static function element(mixed $value): ?ElementInterface
     {
-        return match (true) {
-            is_string($value)                       => self::stripped($value),
-            is_int($value) || is_float($value)      => (string) $value,
-            $value instanceof DateTimeInterface     => $value->format(DateTimeInterface::ATOM),
-            $value instanceof ElementQueryInterface => self::plain($value->nth($index), index: 0),
-            $value instanceof Collection            => self::plain($value->get($index), index: 0),
-            $value instanceof Stringable            => self::stripped((string) $value),
-            default                                 => null,
-        };
+        return $value instanceof ElementInterface ? $value : null;
     }
 
-    private static function stripped(string $html): string
+    /**
+     * One item of a list, or, when the step named no index and that item is
+     * an element without a title, the text of every element in the list.
+     *
+     * @param ElementQueryInterface|Collection<array-key, mixed>|null $list
+     */
+    private static function item(mixed $first, ElementQueryInterface|Collection|null $list): ?string
     {
-        return html_entity_decode(
-            (string) preg_replace('/<[^>]*>/', replacement: ' ', subject: $html),
-            ENT_QUOTES | ENT_HTML5,
-            encoding: 'UTF-8',
-        );
+        if (null === $list || ! $first instanceof ElementInterface || null !== ElementText::title($first)) {
+            return self::plain($first, step: null);
+        }
+
+        $all      = $list->all();
+        $elements = [];
+
+        foreach (array_keys($all) as $key) {
+            $element = self::element($all[$key] ?? null);
+
+            if (null === $element) {
+                continue;
+            }
+
+            $elements[] = $element;
+        }
+
+        return ElementText::joined($elements);
+    }
+
+    private static function plain(mixed $value, ?Step $step): ?string
+    {
+        $index = $step->index ?? 0;
+        $whole = true !== $step?->indexed;
+
+        return match (true) {
+            is_string($value)                       => ElementText::stripped($value),
+            is_int($value) || is_float($value)      => (string) $value,
+            $value instanceof DateTimeInterface     => $value->format(DateTimeInterface::ATOM),
+            $value instanceof ElementInterface      => ElementText::of($value),
+            $value instanceof ElementQueryInterface => self::item($value->nth($index), $whole ? $value : null),
+            $value instanceof Collection            => self::item($value->get($index), $whole ? $value : null),
+            $value instanceof Stringable            => ElementText::stripped((string) $value),
+            default                                 => null,
+        };
     }
 
     #[Override]
@@ -83,7 +109,7 @@ final readonly class ElementFieldReader implements FieldReaderInterface
     {
         $parsed = Step::parse($step);
 
-        return null === $parsed ? null : self::plain($this->value($parsed->handle), $parsed->index);
+        return null === $parsed ? null : self::plain($this->value($parsed->handle), $parsed);
     }
 
     private function value(string $handle): mixed

@@ -106,6 +106,14 @@ final class MetaBuilderTest extends TestCase
     }
 
     #[Test]
+    public function keepsErrorPagesOutsideTheLiveEnvironmentFullyHidden(): void
+    {
+        $page = new PageContext(new PageRequest('https://staging.test/missing'), error: true);
+
+        static::assertSame(Robots::NOT_LIVE, self::build(new ResolvedElement('Home'), $page)->robots);
+    }
+
+    #[Test]
     public function keepsOnlyAllowedParametersInTheCanonicalUrl(): void
     {
         $meta = self::build(
@@ -167,6 +175,18 @@ final class MetaBuilderTest extends TestCase
         );
 
         static::assertSame('https://example.test/projects/p2?page=2', $meta->links->url);
+    }
+
+    #[Test]
+    public function neverIndexesOrCanonicalisesAnErrorPage(): void
+    {
+        $template = new TemplateOverrides();
+        $template->set('robots', value: 'index, follow');
+        $page = new PageContext(new PageRequest('https://example.test/missing'), live: true, error: true);
+
+        $meta = self::build(new ResolvedElement('Home'), $page, $template);
+
+        static::assertSame([Robots::ERROR, null], [$meta->robots, $meta->links->url]);
     }
 
     #[Test]

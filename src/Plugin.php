@@ -195,7 +195,13 @@ final class Plugin extends BasePlugin
         return $this->seo()->page(
             $element,
             $site,
-            PageContexts::for(Craft::$app->getRequest(), $site, $this->getSettings(), Craft::$app->env ?? ''),
+            PageContexts::for(
+                Craft::$app->getRequest(),
+                $site,
+                $this->getSettings(),
+                Craft::$app->env ?? '',
+                Craft::$app->getResponse(),
+            ),
             $overrides,
             $nodes,
         );

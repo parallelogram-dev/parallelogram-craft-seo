@@ -23,6 +23,9 @@
 - Sitemaps: `/sitemap.xml` indexes `/sitemaps/{group}-{n}.xml` for each section, every single together, and each category group with URLs, paged at 1,000 URLs, with `lastmod`, hreflang links (`xhtml:link`) and one image (`image:image`) per page. Elements whose SEO field asks for `noindex` or sitemap exclusion are left out, checked in the database. `X-Robots-Tag: noindex` outside the live environment.
 - Sitemap rules in profiles: include, priority and change frequency, each from the most specific profile that sets it.
 - `Plugin::EVENT_REGISTER_SITEMAP_GROUPS` for adding sitemap groups such as Commerce product types.
+- Untitled related elements, such as Matrix blocks, read as the text of their fields, and a step without an index joins every block (`Step::$indexed`).
+- Error pages (4xx and 5xx responses) are `noindex` with no canonical URL.
+- A title that fell back to the site name skips the title pattern, so it isn't repeated.
 - Sitemaps cached with Craft's query tags, the site's tag and their profiles' tags, keyed by project config's modification time.
 - The sitemaps as a craft-kit URL provider, for Parallelogram Cache's warming, and `SitemapService::indexUrl()` for robots.txt.
 - The organisation's logo cached with its asset's tag instead of being looked up on every page.

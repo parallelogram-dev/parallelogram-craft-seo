@@ -13,7 +13,9 @@ use function trim;
 /**
  * Resolves an element's title, description and image through the cascade:
  * site defaults, then the profile's fallback chains, then the editor's
- * overrides. Titles and descriptions then go through the site's patterns.
+ * overrides. Titles and descriptions then go through the site's patterns,
+ * except a title that fell back to the site name, which is used as it is
+ * (a pattern ending in the site name would repeat it).
  *
  * Without a profile, the title comes from the element's title and the
  * description and image from the site defaults. When the profile names a
@@ -46,10 +48,12 @@ final readonly class ElementResolver
         $imageId = $override->imageId ?? ChainResolver::assetId($chains->image, $fields, $site->defaults->imageId);
 
         return new ResolvedElement(
-            $this->apply($site->patterns->title, $element, [
-                'title'    => $title,
-                'siteName' => $site->siteName,
-            ]) ?? $title,
+            null === $override->texts->title && null === $name
+                ? $title
+                : $this->apply($site->patterns->title, $element, [
+                    'title'    => $title,
+                    'siteName' => $site->siteName,
+                ]) ?? $title,
             null === $description
                 ? null
                 : $this->apply($site->patterns->description, $element, [

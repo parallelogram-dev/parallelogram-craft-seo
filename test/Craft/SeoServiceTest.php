@@ -255,7 +255,7 @@ final class SeoServiceTest extends TestCase
         $settings           = new Settings();
         $settings->xDefault = false;
 
-        static::assertSame(['IF | IF', 'IF | IF'], [self::title(null), self::title(null, $settings)]);
+        static::assertSame(['IF', 'IF'], [self::title(null), self::title(null, $settings)]);
     }
 
     /**
@@ -268,7 +268,7 @@ final class SeoServiceTest extends TestCase
         $settings->xDefault = false;
         $page               = $this->makePage();
 
-        static::assertSame('IF | IF', self::title($page, $settings));
+        static::assertSame('IF', self::title($page, $settings));
     }
 
     /**

@@ -121,7 +121,7 @@ final class PluginTest extends TestCase
         $element->title = 'Nave';
 
         static::assertSame(
-            ['Nave | IF', 'IF | IF'],
+            ['Nave | IF', 'IF'],
             [
                 $this->plugin()->resolve($element, new TemplateOverrides())->meta->title,
                 $this->plugin()->resolve(null, new TemplateOverrides())->meta->title,

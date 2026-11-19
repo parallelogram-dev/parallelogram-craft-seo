@@ -21,12 +21,14 @@ use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Throwable;
 use yii\base\InvalidConfigException;
+use yii\web\Response;
 
 /**
  * The small adapters between Craft and the plugin: the matched element, the
@@ -42,6 +44,20 @@ use yii\base\InvalidConfigException;
 #[Group('craft')]
 final class CraftAdaptersTest extends TestCase
 {
+    /**
+     * @return array<string, array{int|null, bool}>
+     */
+    public static function provideResponses(): array
+    {
+        return [
+            'a page'         => [200, false],
+            'a redirect'     => [301, false],
+            'not found'      => [404, true],
+            'a server error' => [500, true],
+            'no response'    => [null, false],
+        ];
+    }
+
     private static function site(): Site
     {
         return new Site(['language' => 'en-AU', 'baseUrl' => 'https://example.test/']);
@@ -114,6 +130,32 @@ final class CraftAdaptersTest extends TestCase
             MatchedElement::from($none),
             MatchedElement::from(new stdClass()),
         ]);
+    }
+
+    /**
+     * @throws InvalidConfigException
+     */
+    #[Test]
+    #[DataProvider('provideResponses')]
+    public function marksPagesWithAnErrorStatusAsErrorPages(?int $status, bool $error): void
+    {
+        $response = null;
+
+        if (null !== $status) {
+            $response = new Response();
+            $response->setStatusCode($status);
+        }
+
+        static::assertSame(
+            $error,
+            PageContexts::for(
+                new ConsoleRequest(),
+                self::site(),
+                new Settings(),
+                environment: 'production',
+                response: $response,
+            )->error,
+        );
     }
 
     #[Test]

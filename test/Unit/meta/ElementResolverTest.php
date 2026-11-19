@@ -221,11 +221,8 @@ final class ElementResolverTest extends TestCase
     }
 
     #[Test]
-    public function usesTheSiteNameForPagesWithoutATitle(): void
+    public function usesTheSiteNameAloneForPagesWithoutATitle(): void
     {
-        static::assertSame(
-            'IF Architecture | IF Architecture',
-            self::resolver()->resolve(new ElementInput(self::site()))->title,
-        );
+        static::assertSame('IF Architecture', self::resolver()->resolve(new ElementInput(self::site()))->title);
     }
 }

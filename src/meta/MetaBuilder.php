@@ -17,7 +17,8 @@ use function str_replace;
  * The canonical URL is the element's URL with only the allowed query
  * parameters, except on later pages of a paginated listing, which are
  * canonical to themselves. Outside the live environment robots is always
- * `noindex, nofollow`, even when a template sets it.
+ * `noindex, nofollow`, even when a template sets it. An error page is
+ * `noindex` and has no canonical URL.
  *
  * @api
  */
@@ -43,11 +44,17 @@ final readonly class MetaBuilder
         return new Meta(
             $title,
             $description,
-            $page->live ? $template->text('robots') ?? Robots::live($overrides->indexing) : Robots::NOT_LIVE,
+            match (true) {
+                ! $page->live => Robots::NOT_LIVE,
+                $page->error  => Robots::ERROR,
+                default       => $template->text('robots') ?? Robots::live($overrides->indexing),
+            },
             new Links(
-                $template->text('canonical')
-                ?? $overrides->canonical
-                ?? CanonicalUrl::build($base, $request->query, $page->canonicalParams),
+                $page->error
+                    ? null
+                    : $template->text('canonical')
+                    ?? $overrides->canonical
+                    ?? CanonicalUrl::build($base, $request->query, $page->canonicalParams),
                 $links->alternates,
                 $links->crumbs,
             ),

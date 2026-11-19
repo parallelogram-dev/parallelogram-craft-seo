@@ -9,6 +9,8 @@ use function preg_match;
 /**
  * One step of a fallback chain: a handle (dots reach into related values,
  * e.g. `section.name`) and, for relation fields, which related item to use.
+ * `indexed` says whether the step named that item, as in `gallery[0]`,
+ * rather than leaving it to the default.
  *
  * @api
  */
@@ -17,6 +19,7 @@ final readonly class Step
     public function __construct(
         public string $handle,
         public int $index = 0,
+        public bool $indexed = false,
     ) {}
 
     /**
@@ -32,6 +35,6 @@ final readonly class Step
             return null;
         }
 
-        return new self($matches[1] ?? '', (int) ($matches[2] ?? 0));
+        return new self($matches[1] ?? '', (int) ($matches[2] ?? 0), indexed: '' !== ($matches[2] ?? ''));
     }
 }

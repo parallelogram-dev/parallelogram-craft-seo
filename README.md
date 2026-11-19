@@ -33,7 +33,7 @@ summary → default
 hero → gallery[0] → default
 ```
 
-Each step is a field or attribute handle (`section.name` reaches into related values), optionally with an index for relation fields (`gallery[1]` is the second related asset). `default` is the site's default. Markup is stripped from text, and a related element gives its title.
+Each step is a field or attribute handle (`section.name` reaches into related values), optionally with an index for relation fields (`gallery[1]` is the second related asset). `default` is the site's default. Markup is stripped from text and whitespace collapsed. A related element gives its title; one without a title, such as a Matrix block, gives the text of its fields. A Matrix field step without an index (`body`) joins the text of every block, and `body[0]` reads only the first.
 
 ### Patterns
 
@@ -43,7 +43,7 @@ Patterns use Craft's object-template syntax, the same as entry title formats. `{
 {title} – {section.name} | {siteName}
 ```
 
-A pattern that can't be rendered is logged, and the unpatterned text is used.
+A pattern that can't be rendered is logged, and the unpatterned text is used. A title that fell back to the site name (a page without an element, or an element whose chain found nothing) is used as it is, so a pattern ending in `{siteName}` doesn't repeat it.
 
 ## Templates
 
@@ -75,7 +75,7 @@ Keys: `title`, `description`, `image` (an asset or an absolute URL), `canonical`
 ### What it outputs
 
 - `<title>` and the meta description
-- `robots`: `noindex, nofollow` everywhere but the live environment (Settings → Live environment, `production` by default), whatever a template or editor sets
+- `robots`: `noindex, nofollow` everywhere but the live environment (Settings → Live environment, `production` by default), whatever a template or editor sets. Error pages (a 4xx or 5xx response, such as the 404 template) are `noindex` and have no canonical URL
 - The canonical URL: the element's URL with every query parameter removed except the allowed ones (`page` by default). Later pages of a paginated listing are canonical to themselves.
 - hreflang links to the element's versions in other sites, plus `x-default` to the primary site's version, when it is live in more than one site
 - Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale`, `og:image` with its size and alt text) and Twitter card tags (`summary_large_image` with an image, `summary` without)

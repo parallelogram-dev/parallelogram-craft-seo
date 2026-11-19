@@ -104,7 +104,7 @@ final class FieldOverridesTest extends TestCase
         $page->setFieldValue('seo', ['title' => 'Church House']);
         Craft::$app->getElements()->saveElement($page);
 
-        static::assertSame(['IF | IF', 'Church House | IF'], [$before, self::title($page)]);
+        static::assertSame(['IF', 'Church House | IF'], [$before, self::title($page)]);
     }
 
     /**

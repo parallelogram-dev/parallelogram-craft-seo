@@ -33,14 +33,15 @@ final class StepTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string, int}>
+     * @return array<string, array{string, string, int, bool}>
      */
     public static function provideSteps(): array
     {
         return [
-            'handle'      => ['seoTitle', 'seoTitle', 0],
-            'indexed'     => ['gallery[2]', 'gallery', 2],
-            'dotted path' => ['section.name', 'section.name', 0],
+            'handle'        => ['seoTitle', 'seoTitle', 0, false],
+            'indexed'       => ['gallery[2]', 'gallery', 2, true],
+            'index of zero' => ['gallery[0]', 'gallery', 0, true],
+            'dotted path'   => ['section.name', 'section.name', 0, false],
         ];
     }
 
@@ -53,8 +54,8 @@ final class StepTest extends TestCase
 
     #[Test]
     #[DataProvider('provideSteps')]
-    public function splitsAStepIntoHandleAndIndex(string $text, string $handle, int $index): void
+    public function splitsAStepIntoHandleAndIndex(string $text, string $handle, int $index, bool $indexed): void
     {
-        static::assertEquals(new Step($handle, $index), Step::parse($text));
+        static::assertEquals(new Step($handle, $index, $indexed), Step::parse($text));
     }
 }

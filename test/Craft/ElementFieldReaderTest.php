@@ -13,6 +13,8 @@ use DateTimeZone;
 use Illuminate\Support\Collection;
 use Override;
 use parallelogram\seo\craft\ElementFieldReader;
+use parallelogram\seo\craft\ElementText;
+use parallelogram\seo\test\TestAsset\Fake\BlockElement;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -27,11 +29,38 @@ use Twig\Markup;
  * @internal
  */
 #[CoversClass(ElementFieldReader::class)]
+#[CoversClass(ElementText::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class ElementFieldReaderTest extends TestCase
 {
     use UsesCraftAppTrait;
+
+    /**
+     * @return array<string, array{mixed, string, string|null}>
+     */
+    public static function provideBlocks(): array
+    {
+        $one   = new BlockElement(['body' => '<p>One</p>', 'count' => 3, 'blank' => '  ']);
+        $two   = new BlockElement(['body' => 'Two']);
+        $empty = new BlockElement(['body' => '<br>']);
+
+        return [
+            'a block reads as its fields'      => [$one, 'value', 'One'],
+            'a block with no text'             => [$empty, 'value', null],
+            'blocks are joined'                => [new Collection([$one, $empty, $two]), 'value', 'One Two'],
+            'an indexed block stands alone'    => [new Collection([$one, $two]), 'value[1]', 'Two'],
+            'blocks with no text'              => [new Collection([$empty]), 'value', null],
+            'other items are skipped'          => [new Collection([$one, 'loose']), 'value', 'One'],
+            'a blank title counts as none'     => [new BlockElement(['body' => 'Text'], title: ' '), 'value', 'Text'],
+            'a titled element gives its title' => [
+                new Collection([new BlockElement(['body' => 'x'], 'Named')]),
+                'value',
+                'Named',
+            ],
+            'a list of text gives its first'   => [new Collection(['a', 'b']), 'value', 'a'],
+        ];
+    }
 
     /**
      * @return array<string, array{mixed, string, string|null}>
@@ -41,7 +70,7 @@ final class ElementFieldReaderTest extends TestCase
     public static function provideText(): array
     {
         return [
-            'markup stripped'   => ['<p>Fish &amp; <b>chips</b></p>', 'value', ' Fish &  chips  '],
+            'markup stripped'   => ['<p>Fish &amp; <b>chips</b></p>', 'value', 'Fish & chips'],
             'integer'           => [12, 'value', '12'],
             'float'             => [1.5, 'value', '1.5'],
             'date'              => [
@@ -49,7 +78,7 @@ final class ElementFieldReaderTest extends TestCase
                 'value',
                 '2026-11-19T09:30:00+11:00',
             ],
-            'stringable markup' => [new Markup('<em>Hi</em>', 'UTF-8'), 'value', ' Hi '],
+            'stringable markup' => [new Markup('<em>Hi</em>', 'UTF-8'), 'value', 'Hi'],
             'collection item'   => [new Collection(['a', 'b']), 'value[1]', 'b'],
             'array'             => [['a'], 'value', null],
             'null'              => [null, 'value', null],
@@ -99,11 +128,11 @@ final class ElementFieldReaderTest extends TestCase
      * @throws Throwable
      */
     #[Test]
-    public function readsARelatedElementAsText(): void
+    public function neverReadsAnUntitledRelatedPageAsItsPlaceholderName(): void
     {
         $page = $this->makePage();
 
-        static::assertSame((string) $page, self::reader(Entry::find()->id($page->id))->text('value'));
+        static::assertNull(self::reader(Entry::find()->id($page->id))->text('value'));
     }
 
     #[Test]
@@ -113,6 +142,24 @@ final class ElementFieldReaderTest extends TestCase
         $element->title = 'Nave';
 
         static::assertSame('Nave', (new ElementFieldReader($element))->text('title'));
+    }
+
+    #[Test]
+    #[DataProvider('provideBlocks')]
+    public function readsBlocksAsTheirFieldText(mixed $value, string $step, ?string $text): void
+    {
+        static::assertSame($text, self::reader($value)->text($step));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function readsNothingFromAnIndexedUntitledPageWithoutText(): void
+    {
+        $page = $this->makePage();
+
+        static::assertNull(self::reader(Entry::find()->id($page->id))->text('value[0]'));
     }
 
     #[Test]
