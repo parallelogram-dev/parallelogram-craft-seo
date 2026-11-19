@@ -30,6 +30,7 @@ final class SitemapsController extends Controller
 
     /**
      * @throws DOMException When the XML can't be written.
+     * @throws InvalidConfigException When the site's base URL can't be read.
      * @throws SiteNotFoundException When there is no current site.
      */
     public function actionIndex(): Response

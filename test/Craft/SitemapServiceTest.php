@@ -48,6 +48,7 @@ use parallelogram\seo\profiles\SitemapRules;
 use parallelogram\seo\sitemaps\SitemapLink;
 use parallelogram\seo\sitemaps\SitemapUrl;
 use parallelogram\seo\support\Read;
+use parallelogram\seo\test\Trait\MovesRequestHostTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use parallelogram\seo\test\Trait\UsesSeoFieldTrait;
 use PHPUnit\Framework\Assert;
@@ -60,9 +61,12 @@ use yii\base\Event;
 use yii\base\Exception;
 
 use function array_map;
+use function count;
 use function implode;
 use function is_callable;
 use function iterator_to_array;
+use function serialize;
+use function str_contains;
 use function uniqid;
 
 /**
@@ -88,6 +92,7 @@ use function uniqid;
 #[Group('craft')]
 final class SitemapServiceTest extends TestCase
 {
+    use MovesRequestHostTrait;
     use UsesCraftAppTrait;
     use UsesSeoFieldTrait;
 
@@ -584,6 +589,34 @@ final class SitemapServiceTest extends TestCase
                 ),
                 iterator_to_array($service->urls(999_999), preserve_keys: false),
             ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function servesEachHostItsOwnCachedSitemaps(): void
+    {
+        $this->setUpRequestHost();
+
+        try {
+            $this->page('Church House', uri: 'pages/church-house');
+            $service = $this->service([self::pages()]);
+            self::visit('http://a.test');
+            $service->index(self::site());
+            $service->page(self::site(), groupId: 'section-pages', page: 1);
+
+            self::visit('https://b.test');
+            $index = $service->index(self::site());
+            $pages = $service->page(self::site(), groupId: 'section-pages', page: 1);
+        } finally {
+            $this->tearDownRequestHost();
+        }
+
+        static::assertSame(
+            [1, 1, false],
+            [count($index), count($pages), str_contains(serialize([$index, $pages]), 'a.test')],
         );
     }
 

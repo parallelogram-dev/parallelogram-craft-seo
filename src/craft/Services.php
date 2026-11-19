@@ -99,6 +99,7 @@ final class Services
                         Craft::warning($message, category: 'p-seo');
                     }),
                     $images,
+                    $settings->descriptionLimit,
                 ),
                 $cache,
                 $collector,

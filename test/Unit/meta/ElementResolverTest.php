@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace parallelogram\seo\test\Unit\meta;
 
 use parallelogram\seo\meta\ChainResolver;
+use parallelogram\seo\meta\Descriptions;
 use parallelogram\seo\meta\ElementFacts;
 use parallelogram\seo\meta\ElementInput;
 use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\ElementSource;
+use parallelogram\seo\meta\Excerpt;
 use parallelogram\seo\meta\Indexing;
 use parallelogram\seo\meta\Links;
 use parallelogram\seo\meta\NoFields;
 use parallelogram\seo\meta\OverrideValues;
+use parallelogram\seo\meta\ResolvedDescription;
 use parallelogram\seo\meta\ResolvedElement;
 use parallelogram\seo\meta\SocialImage;
 use parallelogram\seo\meta\Texts;
@@ -60,6 +63,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Listing::class)]
 #[UsesClass(SitemapRules::class)]
 #[UsesClass(ChainResolver::class)]
+#[UsesClass(Descriptions::class)]
+#[UsesClass(ResolvedDescription::class)]
+#[UsesClass(Excerpt::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Chains::class)]
 #[UsesClass(Profile::class)]

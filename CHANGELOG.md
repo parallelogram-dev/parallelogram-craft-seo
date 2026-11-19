@@ -29,6 +29,8 @@
 - Sharing titles (`og:title`, `twitter:title`) are the page's title without the site's pattern.
 - `og:image:alt` and `twitter:image:alt` fall back to an asset field named by the new Image alt text field setting when the asset has no alt text of its own.
 - The default robots.txt keeps crawlers out of `/cpresources/`, `/vendor/`, `/.env` and `/cache/`.
+- Descriptions found by fallback chains are shortened to the description limit on a word boundary with an ellipsis; typed and template-set descriptions are used as given.
+- Cached meta, sitemaps, root files and the logo are keyed by the request's scheme and host and the site's base URL, so one host or scheme never fills the cache another is served from.
 - Sitemaps cached with Craft's query tags, the site's tag and their profiles' tags, keyed by project config's modification time.
 - The sitemaps as a craft-kit URL provider, for Parallelogram Cache's warming, and `SitemapService::indexUrl()` for robots.txt.
 - The organisation's logo cached with its asset's tag instead of being looked up on every page.

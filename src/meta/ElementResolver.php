@@ -15,7 +15,8 @@ use function trim;
  * site defaults, then the profile's fallback chains, then the editor's
  * overrides. Titles and descriptions then go through the site's patterns,
  * except a title that fell back to the site name, which is used as it is
- * (a pattern ending in the site name would repeat it).
+ * (a pattern ending in the site name would repeat it). Descriptions are
+ * resolved by {@see Descriptions}, which shortens those from fallbacks.
  *
  * Without a profile, the title comes from the element's title and the
  * description and image from the site defaults. When the profile names a
@@ -29,6 +30,7 @@ final readonly class ElementResolver
     public function __construct(
         private PatternRendererInterface $patterns,
         private SocialImageSourceInterface $images,
+        private int $descriptionLimit = 155,
     ) {}
 
     public function resolve(ElementInput $input): ResolvedElement
@@ -42,8 +44,7 @@ final readonly class ElementResolver
         $name  = ChainResolver::text($chains->title, $fields, $site->siteName);
         $title = $override->texts->title ?? $name ?? $site->siteName;
 
-        $description = $override->texts->description
-            ?? ChainResolver::text($chains->description, $fields, $site->defaults->description);
+        $description = (new Descriptions($this->patterns, $this->descriptionLimit))->resolve($input);
 
         $imageId = $override->imageId ?? ChainResolver::assetId($chains->image, $fields, $site->defaults->imageId);
 
@@ -54,15 +55,14 @@ final readonly class ElementResolver
                     'title'    => $title,
                     'siteName' => $site->siteName,
                 ]) ?? $title,
-            null === $description
-                ? null
-                : $this->apply($site->patterns->description, $element, [
-                    'description' => $description,
-                    'siteName'    => $site->siteName,
-                ]) ?? $description,
+            $description->text,
             null === $imageId ? null : $this->images->image($imageId),
             $override,
-            new ElementFacts($input->source->links, $this->entity($input, $name ?? $title, $description), $title),
+            new ElementFacts(
+                $input->source->links,
+                $this->entity($input, $name ?? $title, $description->entity),
+                $title,
+            ),
         );
     }
 

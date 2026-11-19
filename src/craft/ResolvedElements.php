@@ -55,7 +55,7 @@ final readonly class ResolvedElements
         }
 
         return $this->cache->remember(
-            "meta:{$element->siteId}:{$element->id}",
+            "meta:{$element->siteId}:{$element->id}:" . UrlScope::key($element->siteId),
             /**
              * @throws InvalidConfigException
              */

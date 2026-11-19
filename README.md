@@ -21,6 +21,8 @@ Each value goes through the same cascade. Later steps win:
 
 The title and description found by steps 1–3 then go through the site's patterns. Values set by the template are used exactly as given.
 
+A description found by a fallback chain (or the site default) is shortened to the description limit in the plugin's settings (155 characters by default): markup stripped, whitespace collapsed, and cut at the last whole word with an ellipsis, after its pattern. The sharing description and the JSON-LD description use the same shortened text. A description an editor typed in the SEO field, or a template set with `seo.set()`, is used as given.
+
 Without a profile, an element's title is its own title, and its description and image are the site defaults.
 
 ### Fallback chains
@@ -380,9 +382,11 @@ Default image and logo IDs are carried as they are, so they only point at the sa
 
 Each element's resolved meta is cached per site and carries the cache tags it was resolved under (the element, its site, the profiles that could apply to it and its index page), which Parallelogram Cache uses to purge pages. The organisation's logo is cached with its asset's tag. Saving site values or tracking purges the whole site. Adding, changing or removing a profile, including by applying project config on deploy, purges its section, entry type, category group or product type. Drafts, revisions and unsaved elements are always resolved fresh. Saving an element purges its own meta, so changes in its SEO field show straight away.
 
+Everything cached with absolute URLs in it (resolved meta, sitemaps, rendered root files and the logo) is also keyed by the request's scheme and host and the site's base URL. On a site whose base URL is `@web`, a request to another host or over plain HTTP gets its own cache entry instead of filling the one HTTPS visitors are served from.
+
 ### Testing behind Cloudflare
 
-When Cloudflare terminates TLS and the origin is plain HTTP, URLs follow the request's scheme. Test origins with `-H "X-Forwarded-Proto: https"`, or a full-page cache will store `http://` URLs.
+When Cloudflare terminates TLS and the origin is plain HTTP, URLs follow the request's scheme. The plugin's own caches are keyed by scheme and host, so a plain-HTTP test request can't change what visitors get, but a full-page cache in front of it can still store `http://` URLs. Test origins with `-H "X-Forwarded-Proto: https"`.
 
 ## Development
 

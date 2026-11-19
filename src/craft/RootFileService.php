@@ -95,7 +95,7 @@ final readonly class RootFileService
         $siteId = (int) $site->id;
 
         return $this->cache->remember(
-            "root-file:{$siteId}:{$file->handle}:" . md5($body),
+            "root-file:{$siteId}:{$file->handle}:" . md5($body) . ':' . UrlScope::key($siteId),
             /**
              * @throws Error
              * @throws Exception

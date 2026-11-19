@@ -60,13 +60,15 @@ final readonly class SitemapService implements UrlProviderInterface
      * Every sitemap in the site, one per 1,000 pages of each group.
      *
      * @return list<SitemapLink>
+     *
+     * @throws InvalidConfigException When the site's base URL can't be read.
      */
     public function index(Site $site): array
     {
         $siteId = (int) $site->id;
 
         return $this->cache->remember(
-            "sitemap-index:{$this->version}:{$siteId}",
+            "sitemap-index:{$this->version}:{$siteId}:" . UrlScope::key($siteId),
             /**
              * @throws Exception
              */
@@ -109,7 +111,7 @@ final readonly class SitemapService implements UrlProviderInterface
         $siteId = (int) $site->id;
 
         return $this->cache->remember(
-            "sitemap:{$this->version}:{$siteId}:{$groupId}:{$page}",
+            "sitemap:{$this->version}:{$siteId}:{$groupId}:{$page}:" . UrlScope::key($siteId),
             /**
              * @throws InvalidConfigException
              */

@@ -48,7 +48,7 @@ final readonly class Logos
     public function logo(int $assetId): ?SocialImage
     {
         return $this->cache->remember(
-            "logo:{$assetId}",
+            "logo:{$assetId}:" . UrlScope::key(),
             /**
              * @throws InvalidConfigException
              */

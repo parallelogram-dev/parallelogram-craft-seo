@@ -37,6 +37,9 @@ use PHPUnit\Framework\TestCase;
 use Throwable;
 
 use function array_column;
+use function array_filter;
+use function array_slice;
+use function count;
 use function in_array;
 
 /**
@@ -150,6 +153,32 @@ final class SeoServiceTest extends TestCase
             $cached,
             self::title($page),
         ]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function logsAPatternItCantRenderAndKeepsTheTitle(): void
+    {
+        self::slugProfile();
+        $page       = $this->makePage();
+        $page->slug = 'church-house';
+        Craft::$app->getElements()->saveElement($page);
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', patterns: new Patterns('{% if %}')));
+        $logger = Craft::getLogger();
+        $before = count($logger->messages);
+
+        $title    = self::title($page);
+        $warnings = array_filter(
+            array_slice($logger->messages, offset: $before),
+            /**
+             * @param array<array-key, mixed> $message
+             */
+            static fn(array $message): bool => 'p-seo' === ($message[2] ?? null),
+        );
+
+        static::assertSame(['church-house', 1], [$title, count($warnings)]);
     }
 
     /**
