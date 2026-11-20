@@ -12,6 +12,7 @@ use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\PageContext;
 use parallelogram\seo\meta\ResolvedElement;
 use parallelogram\seo\meta\TemplateOverrides;
+use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\SiteValuesRepositoryInterface;
 use yii\base\InvalidConfigException;
@@ -86,6 +87,24 @@ final readonly class SeoService
 
         return $this->builder->build(
             $this->elements->fresh($element, $values),
+            $values,
+            $page,
+            new TemplateOverrides(),
+        );
+    }
+
+    /**
+     * An element's meta under a profile that may not be saved yet, for the
+     * profile editor's live sample. The element's own SEO field is left out.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function sample(ElementInterface $element, int $siteId, Profile $profile, PageContext $page): Meta
+    {
+        $values = $this->values->forSite($siteId);
+
+        return $this->builder->build(
+            $this->elements->sample($element, $values, $profile),
             $values,
             $page,
             new TemplateOverrides(),

@@ -11,6 +11,7 @@ use parallelogram\craftkit\cache\TaggedCache;
 use parallelogram\seo\meta\ElementInput;
 use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\ResolvedElement;
+use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\values\SiteValues;
 use yii\base\InvalidConfigException;
 
@@ -39,6 +40,19 @@ final readonly class ResolvedElements
     public function fresh(ElementInterface $element, SiteValues $values): ResolvedElement
     {
         return $this->resolver->resolve($this->inputs->input($element, $values));
+    }
+
+    /**
+     * What a profile, saved or not, gives an element: its own SEO field is
+     * left out, so the profile editor's sample shows the fallbacks alone.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function sample(ElementInterface $element, SiteValues $values, Profile $profile): ResolvedElement
+    {
+        $input = $this->inputs->input($element, $values);
+
+        return $this->resolver->resolve(new ElementInput($input->site, $input->source, $profile));
     }
 
     /**

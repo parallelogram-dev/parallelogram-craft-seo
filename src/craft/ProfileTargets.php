@@ -10,14 +10,19 @@ use craft\models\Section;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 
+use function array_map;
 use function explode;
+use function in_array;
+use function str_starts_with;
+use function strlen;
+use function substr;
 
 /**
  * What profiles can be attached to, for the profile form, and the names of
  * the things existing profiles are attached to.
  *
- * Commerce product types aren't offered in the form yet; their profiles can
- * be added to project config by hand.
+ * Commerce product types are offered when Commerce is installed; they're
+ * passed in as plain name and UID pairs, so this needn't depend on Commerce.
  *
  * @internal
  */
@@ -27,11 +32,13 @@ final readonly class ProfileTargets
      * @param list<Section> $sections
      * @param list<EntryType> $entryTypes
      * @param list<CategoryGroup> $categoryGroups
+     * @param list<array{name: string, uid: string}> $productTypes
      */
     public function __construct(
         private array $sections,
         private array $entryTypes,
         private array $categoryGroups,
+        private array $productTypes = [],
     ) {}
 
     /**
@@ -60,6 +67,57 @@ final readonly class ProfileTargets
             'label' => "{$target->label()}: {$name}",
             'value' => self::value(new ProfileKey($target, (string) $uid)),
         ];
+    }
+
+    /**
+     * The targets that have no profile yet, for the New profile modal,
+     * grouped by kind ("Sections", "Entry types"…) and named plainly.
+     *
+     * @param list<ProfileKey> $taken
+     *
+     * @return list<array{label: string, value: string, group: string}>
+     */
+    public function available(array $taken): array
+    {
+        $used = array_map(self::value(...), $taken);
+        $free = [];
+
+        foreach ($this->options() as $option) {
+            if (in_array($option['value'], $used, strict: true)) {
+                continue;
+            }
+
+            $key    = self::key($option['value']);
+            $free[] = [
+                'label' => null === $key ? $option['label'] : $this->plainName($key),
+                'value' => $option['value'],
+                'group' => null === $key ? '' : self::plural($key->target),
+            ];
+        }
+
+        return $free;
+    }
+
+    /**
+     * The name of what a key points at without its kind, e.g. "Practice
+     * Page"; its UID when that no longer exists.
+     */
+    public function plainName(ProfileKey $key): string
+    {
+        $prefix = "{$key->target->label()}: ";
+        $name   = $this->name($key);
+
+        return str_starts_with($name, $prefix) ? substr($name, strlen($prefix)) : $key->uid;
+    }
+
+    private static function plural(ProfileTarget $target): string
+    {
+        return match ($target) {
+            ProfileTarget::CategoryGroup => 'Category groups',
+            ProfileTarget::EntryType     => 'Entry types',
+            ProfileTarget::ProductType   => 'Product types',
+            ProfileTarget::Section       => 'Sections',
+        };
     }
 
     /**
@@ -93,6 +151,10 @@ final readonly class ProfileTargets
 
         foreach ($this->categoryGroups as $group) {
             $options[] = self::option(ProfileTarget::CategoryGroup, $group->name, $group->uid);
+        }
+
+        foreach ($this->productTypes as $type) {
+            $options[] = self::option(ProfileTarget::ProductType, $type['name'], $type['uid']);
         }
 
         return $options;
