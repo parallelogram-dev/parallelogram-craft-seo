@@ -79,14 +79,27 @@ final class RootFilePagesControllerTest extends TestCase
         $html = $this->render($this->get('p-seo/root-file-pages/index'));
 
         static::assertSame(
-            [true, true, true, true],
+            [true, true, true, true, true, true],
             [
                 str_contains($html, '/.well-known/security.txt'),
-                str_contains($html, 'This site’s own'),
-                str_contains($html, 'Empty: not served'),
-                str_contains($html, 'None: not served'),
+                str_contains($html, 'On, using the default text'),
+                str_contains($html, 'On, customised'),
+                str_contains($html, 'Off: add text to switch it on'),
+                str_contains($html, 'Switch on /llms.txt'),
+                str_contains($html, 'Android app links'),
             ],
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function opensANewFileWithItsKindsExampleText(): void
+    {
+        $html = $this->render($this->get('p-seo/root-file-pages/edit', ['handle' => 'ads', 'starter' => 'app-ads']));
+
+        static::assertStringContainsString('# Who may sell ads in your apps', $html);
     }
 
     /**

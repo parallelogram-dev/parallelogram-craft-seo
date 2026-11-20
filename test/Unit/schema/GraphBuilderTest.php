@@ -20,7 +20,13 @@ use parallelogram\seo\schema\SiteNodes;
 use parallelogram\seo\test\TestAsset\Factory\GraphFactory;
 use parallelogram\seo\test\TestAsset\Fixture\ProductGraph;
 use parallelogram\seo\test\Trait\ChecksGraphsTrait;
+use parallelogram\seo\values\Address;
+use parallelogram\seo\values\Business;
 use parallelogram\seo\values\Identity;
+use parallelogram\seo\values\OrganizationTypes;
+use parallelogram\seo\values\Presence;
+use parallelogram\seo\values\SocialNetwork;
+use parallelogram\seo\values\SocialProfile;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -42,6 +48,12 @@ use function array_column;
 #[CoversClass(Crumb::class)]
 #[UsesClass(SchemaTypes::class)]
 #[UsesClass(Identity::class)]
+#[UsesClass(Address::class)]
+#[UsesClass(Business::class)]
+#[UsesClass(OrganizationTypes::class)]
+#[UsesClass(Presence::class)]
+#[UsesClass(SocialNetwork::class)]
+#[UsesClass(SocialProfile::class)]
 #[UsesClass(Meta::class)]
 #[UsesClass(Links::class)]
 #[UsesClass(OpenGraph::class)]
@@ -79,6 +91,23 @@ final class GraphBuilderTest extends TestCase
         return (new GraphBuilder($site ?? GraphFactory::site()))->build($meta, $entity);
     }
 
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function organizationOf(string $type): array
+    {
+        return self::graph(GraphFactory::meta(), entity: null, site: new GraphSite(
+            GraphFactory::SITE,
+            'IF Architecture',
+            'en-AU',
+            new Identity(
+                $type,
+                name: '{siteName} Pty Ltd',
+                business: new Business(new Address(locality: 'Perth'), phone: '+61 8 9000 0000'),
+            ),
+        ))[0] ?? [];
+    }
+
     private static function product(): Entity
     {
         return new Entity('Product', 'Church House', 'A church, now a home.', [
@@ -90,6 +119,28 @@ final class GraphBuilderTest extends TestCase
     public function buildsTheWholeGraphForAProduct(): void
     {
         static::assertSame(ProductGraph::expected(), self::graph(GraphFactory::meta(), self::product()));
+    }
+
+    #[Test]
+    public function describesALocalBusinessesAddressAndHoursButNotAnOrganisations(): void
+    {
+        $local = self::organizationOf('ProfessionalService');
+        $plain = self::organizationOf('Corporation');
+
+        static::assertSame(
+            [
+                'IF Architecture Pty Ltd',
+                ['@type' => 'PostalAddress', 'addressLocality' => 'Perth'],
+                '+61 8 9000 0000',
+                null,
+            ],
+            [
+                $local['name'] ?? null,
+                $local['address'] ?? null,
+                $local['telephone'] ?? null,
+                $plain['telephone'] ?? null,
+            ],
+        );
     }
 
     #[Test]

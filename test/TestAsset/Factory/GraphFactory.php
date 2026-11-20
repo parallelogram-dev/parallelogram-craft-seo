@@ -12,6 +12,9 @@ use parallelogram\seo\meta\SocialImage;
 use parallelogram\seo\schema\Crumb;
 use parallelogram\seo\schema\GraphSite;
 use parallelogram\seo\values\Identity;
+use parallelogram\seo\values\Presence;
+use parallelogram\seo\values\SocialNetwork;
+use parallelogram\seo\values\SocialProfile;
 
 /**
  * Builds the inputs of a JSON-LD graph for tests: the IF Architecture site
@@ -70,8 +73,10 @@ final class GraphFactory
             'en-AU',
             new Identity(
                 'ProfessionalService',
-                sameAs: ['https://www.instagram.com/ifarchitecture'],
-                searchUrl: 'https://example.test/search?q={search_term_string}',
+                presence: new Presence(
+                    [new SocialProfile(SocialNetwork::Instagram, 'https://www.instagram.com/ifarchitecture')],
+                    'https://example.test/search?q={search_term_string}',
+                ),
             ),
             new SocialImage('https://example.test/logo.png', 400, 120, 'IF Architecture'),
         );

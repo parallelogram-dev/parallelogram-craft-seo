@@ -88,6 +88,24 @@ final class RootFileBodiesControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function needsTextToSwitchOnAFileWithoutADefault(): void
+    {
+        $bodies = new DbRootFileBodies();
+        $bodies->save(1, handle: 'security', body: '');
+
+        static::assertSame(
+            [null, ''],
+            [
+                $this->post('p-seo/root-file-bodies/switch', ['siteId' => '1', 'handle' => 'security', 'on' => '1']),
+                $bodies->find(1, handle: 'security'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function previewsABody(): void
     {
         static::assertSame(
@@ -137,6 +155,22 @@ final class RootFileBodiesControllerTest extends TestCase
         ]);
 
         static::assertSame('google.com, pub-1, DIRECT', (new DbRootFileBodies())->find(1, handle: 'ads'));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function switchesAFileOffAndBackToItsDefault(): void
+    {
+        $bodies = new DbRootFileBodies();
+        $bodies->save(1, handle: 'robots', body: 'Disallow: /x');
+
+        $this->post('p-seo/root-file-bodies/switch', ['siteId' => '1', 'handle' => 'robots', 'on' => '']);
+        $off = $bodies->find(1, handle: 'robots');
+        $this->post('p-seo/root-file-bodies/switch', ['siteId' => '1', 'handle' => 'robots', 'on' => '1']);
+
+        static::assertSame(['', null], [$off, $bodies->find(1, handle: 'robots')]);
     }
 
     /**

@@ -92,7 +92,7 @@ Every value is HTML-escaped. In the JSON-LD, `<`, `>` and `&` are written as `\u
 
 | Node | `@id` | From |
 |---|---|---|
-| Organization | `{site}/#organization` | **Site values → Organisation**: its schema.org type (`Organization` by default, e.g. `LocalBusiness`), name (the site name when blank), logo (at its own size) and profiles elsewhere (`sameAs`). Left out when nothing names it. |
+| Organization | `{site}/#organization` | **Site values → Organisation**: its schema.org type (`Organization` by default, e.g. `LocalBusiness`), name (a pattern, `{siteName}` by default), logo (at its own size) and the web addresses of its **Social profiles** (`sameAs`). A local business type (any of the "Local businesses" in the type picker) also gets its address, phone, email and opening hours (`openingHoursSpecification`), when given. Left out when nothing names it. |
 | WebSite | `{site}/#website` | The site name and language, the Organization as `publisher`, and a `SearchAction` when the site search URL contains `{search_term_string}`. |
 | WebPage | `{page}#webpage` | The page's title, description, canonical URL, language and sharing image, `isPartOf` the WebSite. |
 | BreadcrumbList | `{page}#breadcrumb` | The home page, the profile's index page (when set), the element's ancestors in a structure (those with URLs), then the element. A step whose URL is already in the trail is left out, as is an index page that is the element itself. Left out when the trail is a single step, e.g. on the home page. |
@@ -297,7 +297,7 @@ Rendered files are cached with the site's tag, the file's tags and the tags of a
 
 ## Tracking
 
-Each site's trackers and Google Consent Mode defaults are set under **SEO → Tracking**. Nothing is output outside the live environment, so staging and local copies never load a tracker.
+Each site's trackers and Google Consent Mode defaults are set under **SEO → Tracking**. **Add a tracker** asks which one, says where to find its ID, and checks the ID before adding it; a pasted snippet works too, and its ID is kept. A tracker can be added more than once, such as two GA4 properties. Each row says what consent it waits for and where it's output. Nothing is output outside the live environment, so staging and local copies never load a tracker.
 
 Trackers are the ParallelogramJS DeferTracker adapters, by the name ParallelogramJS registers them under:
 
@@ -317,7 +317,24 @@ Trackers are the ParallelogramJS DeferTracker adapters, by the name Parallelogra
 | `plausible` | Plausible | the site domain, or a site-script id starting `pa-` |
 | `fathom` | Fathom | the site id |
 
-An id that doesn't look like its tracker's isn't saved, and nothing is output for it.
+Tracking isn't saved while an ID doesn't look like its tracker's.
+
+### Adding a tracker type
+
+A module can add a tracker to the picker, or replace a built-in one, from `Plugin::EVENT_REGISTER_TRACKER_TYPES`:
+
+```php
+Event::on(Plugin::class, Plugin::EVENT_REGISTER_TRACKER_TYPES, function (RegisterTrackerTypesEvent $event) {
+    $event->types[] = new TrackerType(
+        'acme',
+        new TrackerInfo('Acme Analytics', TrackerGroup::Analytics, placeholder: 'AC-1234', where: 'In Acme, open Settings.'),
+        new TrackerRules('AC-\d{4}', extract: ['acme\((AC-\d{4})\)'], category: 'analytics'),
+        new TrackerSnippets(head: ['' => '<script__NONCE__ src="https://acme.test/a.js" data-id="__ID__"></script>']),
+    );
+});
+```
+
+The pattern is matched against the whole ID, and each `extract` pattern's first group is taken from a pasted snippet; both run in PHP and in the browser, so keep to syntax both understand. With ParallelogramJS, register an adapter under the same name.
 
 ### With ParallelogramJS
 
@@ -332,18 +349,18 @@ It outputs a DeferTracker block per tracker, such as `<script type="application/
 
 ### Without ParallelogramJS
 
-Turn off **Load trackers with ParallelogramJS**. `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
+Turn off **Load trackers with ParallelogramJS** in the plugin's settings (it applies to every site). `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
 
-With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode, and every other vendor with a consent category waits, as ParallelogramJS trackers do:
+With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode. Microsoft Advertising (UET), Meta and TikTok have consent signals of their own, so they load straight away without advertising cookies and are told when the visitor grants `ad_storage`. Every other vendor with a consent category waits, as ParallelogramJS trackers do:
 
 - Its snippet is output inside `<template data-p-seo-consent="analytics">` or `"marketing"`, so none of it runs.
-- A small loader, output after them, adds a template's scripts to the page once the visitor's consent grants its category: `analytics_storage` for `analytics` (Hotjar, Clarity) and `ad_storage` for `marketing` (Meta, TikTok, Pinterest, LinkedIn, Microsoft Advertising, HubSpot). Each template is added once, with the loader's nonce.
+- A small loader, output after them, adds a template's scripts to the page once the visitor's consent grants its category: `analytics_storage` for `analytics` (Hotjar, Clarity) and `ad_storage` for `marketing` (Pinterest, LinkedIn, HubSpot). Each template is added once, with the loader's nonce.
 - Their no-JavaScript fallbacks are left out, since they would load without asking.
 - Tag Manager, Plausible and Fathom have no category, so they load straight away. Tags inside a Tag Manager container follow its own consent settings.
 
 ### Consent Mode
 
-With **Send consent defaults** on, `seo()` outputs `gtag('consent', 'default', …)` with the site's defaults, a `wait_for_update` and any region defaults, before anything that loads a Google tag. Call `seo()` above any other script that loads one. A consent banner updates consent by dispatching an event:
+Turn on **Ask for consent** on the Consent tab, then choose what visitors get before they answer: **Ask first**, **Allow analytics, ask for advertising**, or (in Advanced mode) **Custom** states for just the consent types the site's trackers use. Countries can have their own preset. With a Google tag, `seo()` outputs `gtag('consent', 'default', …)` with the site's defaults, a `wait_for_update` and the country defaults, before anything that loads it. Call `seo()` above any other script that loads one. A consent banner updates consent by dispatching an event:
 
 ```js
 window.dispatchEvent(new CustomEvent('p-seo:consent', {

@@ -16,6 +16,7 @@ use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use craft\web\View;
 use Override;
+use parallelogram\craftkit\craft\cp\CpUi;
 use parallelogram\seo\craft\MatchedElement;
 use parallelogram\seo\craft\PageContexts;
 use parallelogram\seo\craft\PageTracking;
@@ -25,13 +26,14 @@ use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\craft\SitemapRoutes;
 use parallelogram\seo\craft\SitemapService;
+use parallelogram\seo\craft\TrackerTypeRegistry;
 use parallelogram\seo\events\ModifyGraphEvent;
 use parallelogram\seo\events\RegisterSitemapGroupsEvent;
 use parallelogram\seo\fields\SeoField;
 use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\models\Settings;
-use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\tracking\TrackingOutput;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
 use Twig\Error\LoaderError;
@@ -66,6 +68,13 @@ final class Plugin extends BasePlugin
      * remove some.
      */
     public const string EVENT_REGISTER_SITEMAP_GROUPS = 'registerSitemapGroups';
+
+    /**
+     * Fired with a {@see \parallelogram\seo\events\RegisterTrackerTypesEvent} before editors
+     * pick trackers and pages output them, so modules can add kinds of
+     * tracker or change the built-in ones.
+     */
+    public const string EVENT_REGISTER_TRACKER_TYPES = TrackerTypeRegistry::EVENT;
 
     public const string PERMISSION_EDIT_ROOT_FILES = 'p-seo:editRootFiles';
 
@@ -153,6 +162,7 @@ final class Plugin extends BasePlugin
     {
         parent::init();
 
+        CpUi::register($this);
         Services::profiles()->register();
         RootFileServices::config()->register();
         (new RootFileRoutes(RootFileServices::config(...)))->register();
@@ -174,7 +184,11 @@ final class Plugin extends BasePlugin
             ->registerTwigExtension(new SeoExtension(new SeoVariable(
                 $this->resolve(...),
                 /** @throws SiteNotFoundException When there is no current site. */
-                fn(): ?Tracking => PageTracking::current($this->getSettings(), $this->seo()),
+                fn(): ?TrackingOutput => PageTracking::current(
+                    $this->getSettings(),
+                    $this->seo(),
+                    TrackerTypeRegistry::from($this),
+                ),
             )));
     }
 

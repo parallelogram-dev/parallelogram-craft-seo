@@ -4,15 +4,26 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\test\Craft;
 
+use Craft;
+use craft\helpers\Json;
+use craft\web\UrlManager;
 use Override;
 use parallelogram\seo\controllers\ValuesController;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\TrackerEntry;
 use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\values\Address;
+use parallelogram\seo\values\Business;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
+use parallelogram\seo\values\OpeningHours;
+use parallelogram\seo\values\Presence;
 use parallelogram\seo\values\SiteValues;
+use parallelogram\seo\values\SocialNetwork;
+use parallelogram\seo\values\SocialProfile;
+use parallelogram\seo\web\assets\cp\CpAsset;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,6 +37,7 @@ use function str_contains;
  * @internal
  */
 #[CoversClass(ValuesController::class)]
+#[CoversClass(CpAsset::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class ValuesControllerTest extends TestCase
@@ -37,14 +49,42 @@ final class ValuesControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function keepsValuesWithAProfileAddressThatIsNotAWebAddressUnsaved(): void
+    {
+        (new DbSiteValuesRepository())->save(1, new SiteValues('Old'));
+
+        $failed = null === $this->post('p-seo/values/save', [
+            'siteId' => '1',
+            'values' => [
+                'siteName' => 'New',
+                'identity' => ['profiles' => [['type' => 'instagram', 'url' => 'instagram.com/if']]],
+            ],
+        ]);
+        $manager = Craft::$app->getUrlManager();
+
+        static::assertSame(
+            [true, 'Old', true],
+            [
+                $failed,
+                (new DbSiteValuesRepository())->forSite(1)->siteName,
+                $manager instanceof UrlManager
+                    && str_contains((string) ($manager->getRouteParams()['posted'] ?? ''), 'instagram.com'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function leavesTrackingToTheTrackingPage(): void
     {
-        $tracking = new Tracking(['ga4' => 'G-ABC123']);
+        $tracking = new Tracking([new TrackerEntry('ga4', 'G-ABC123')]);
         (new DbSiteValuesRepository())->save(1, new SiteValues('Old', tracking: $tracking));
 
         $this->post('p-seo/values/save', [
             'siteId' => '1',
-            'values' => ['siteName' => 'New', 'tracking' => ['ids' => ['gtm' => 'GTM-ABCD12']]],
+            'values' => ['siteName' => 'New', 'tracking' => ['trackers' => [['type' => 'gtm', 'id' => 'GTM-ABCD12']]]],
         ]);
 
         static::assertEquals($tracking, (new DbSiteValuesRepository())->forSite(1)->tracking);
@@ -81,8 +121,16 @@ final class ValuesControllerTest extends TestCase
                     'type'      => 'ProfessionalService',
                     'name'      => '',
                     'logoId'    => [(string) $image->id],
-                    'sameAs'    => "https://www.instagram.com/if\nhttps://www.linkedin.com/company/if",
+                    'profiles'  => [
+                        'r0' => ['type' => '', 'label' => '', 'url' => 'https://www.instagram.com/if'],
+                        'r1' => ['type' => 'linkedin', 'label' => '', 'url' => 'https://www.linkedin.com/company/if'],
+                    ],
                     'searchUrl' => '',
+                    'business'  => [
+                        'address' => ['locality' => 'Perth', 'country' => 'AU'],
+                        'phone'   => '+61 8 9000 0000',
+                        'hours'   => ['r0' => ['days' => 'Monday,Tuesday', 'opens' => '9:00', 'closes' => '17:00']],
+                    ],
                 ],
             ],
         ]);
@@ -96,16 +144,35 @@ final class ValuesControllerTest extends TestCase
                 '{title} – {siteName}',
                 new Identity(
                     'ProfessionalService',
-                    '',
+                    Identity::DEFAULT_NAME,
                     $image->id,
-                    [
-                        'https://www.instagram.com/if',
-                        'https://www.linkedin.com/company/if',
-                    ],
+                    new Presence([
+                        new SocialProfile(SocialNetwork::Instagram, 'https://www.instagram.com/if'),
+                        new SocialProfile(SocialNetwork::LinkedIn, 'https://www.linkedin.com/company/if'),
+                    ]),
+                    new Business(
+                        new Address(
+                            locality: 'Perth',
+                            country: 'AU',
+                        ),
+                        '+61 8 9000 0000',
+                        hours: [new OpeningHours(['Monday', 'Tuesday'], '09:00', '17:00')],
+                    ),
                 ),
             ],
             [$saved->siteName, $saved->defaults, $saved->patterns->title, $saved->identity],
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsNoLogoForOneThatWasDeleted(): void
+    {
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', identity: new Identity(logoId: 999_999)));
+
+        static::assertStringContainsString('IF', $this->render($this->get('p-seo/values/edit')));
     }
 
     /**
@@ -137,6 +204,33 @@ final class ValuesControllerTest extends TestCase
         static::assertSame(
             [true, true],
             [str_contains($html, 'default-image'), str_contains($html, 'logo-image')],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsWhatAFailedSavePostedWithItsWarnings(): void
+    {
+        $html = $this->render($this->get('p-seo/values/edit', [
+            'site'   => 'default',
+            'posted' => Json::encode([
+                'siteName' => 'Posted name',
+                'identity' => [
+                    'type'     => 'ProfessionalService',
+                    'profiles' => [['type' => 'facebook', 'url' => 'https://instagram.com/if']],
+                ],
+            ]),
+        ]));
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($html, 'Posted name'),
+                str_contains($html, 'looks like Instagram'),
+                str_contains($html, 'data-p-seo-business'),
+            ],
         );
     }
 

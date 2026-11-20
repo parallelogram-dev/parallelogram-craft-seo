@@ -1,0 +1,188 @@
+/*
+ * Parallelogram SEO's control panel pages, in Craft's own colours. Badges, counts, tooltips, tabs,
+ * the Advanced switch, repeaters and modals come from craft-kit's UI kit (kit.css). Matches
+ * Parallelogram Nav's editor.
+ */
+
+.p-seo-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.p-seo-intro {
+  margin-top: 0;
+}
+
+.p-seo-key {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.p-seo-notice {
+  margin-top: -12px;
+}
+
+.p-seo-pair > .field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.p-seo-notes:empty {
+  display: none;
+}
+
+.p-seo-notes p {
+  margin: 0 0 8px;
+}
+
+/* Toolbar, as in Nav's editor */
+
+.p-seo-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--hairline-color, #e3e5e8);
+  color: var(--gray-550, var(--gray-500));
+  font-size: 13px;
+}
+
+.p-seo-toolbar__summary .pk-count {
+  font-size: inherit;
+}
+
+.p-seo-toolbar__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.p-seo-toolbar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--hairline-color, #e3e5e8);
+}
+
+/* Tracker rows: bordered cards like Nav's rows */
+
+.p-seo-tracker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-seo-tracker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline-color, #e3e5e8);
+  border-radius: var(--medium-border-radius, 6px);
+  background: var(--white, #fff);
+}
+
+.p-seo-tracker + .p-seo-tracker {
+  margin-top: 6px;
+}
+
+.p-seo-tracker__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.p-seo-tracker__note {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.p-seo-tracker__message {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.p-seo-tracker__message:empty {
+  display: none;
+}
+
+.p-seo-tracker__remove {
+  align-self: center;
+}
+
+@media (max-width: 720px) {
+  .p-seo-tracker {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .p-seo-tracker__id {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.p-seo-add-tracker__help {
+  margin: -8px 0 16px;
+  color: var(--gray-550, var(--gray-500));
+  font-size: 13px;
+}
+
+.p-seo-add-tracker__help p {
+  margin: 0 0 4px;
+}
+
+.p-seo-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--gray-550, var(--gray-500));
+}
+
+.p-seo-empty__icon {
+  display: inline-block;
+  font-size: 32px;
+  color: var(--gray-300);
+}
+
+/* Consent */
+
+.p-seo-consent__type .heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.p-seo-developers {
+  margin-top: 24px;
+}
+
+.p-seo-developers summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Root files */
+
+.p-seo-root-files__path {
+  font-weight: 600;
+}
+
+.p-seo-root-files__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.p-seo-root-files__write {
+  margin-left: 6px;
+}
+
+.p-seo-root-files__switch {
+  margin: 0;
+}

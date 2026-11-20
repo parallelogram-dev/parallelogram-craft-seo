@@ -1,102 +1,168 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
 {% set title = 'Root files'|t('p-seo') %}
 {% set selectedSubnavItem = 'rootFiles' %}
 {% set canChangeFiles = currentUser.admin and craft.app.config.general.allowAdminChanges %}
 
-{% block content %}
-    {% if craft.app.isMultiSite %}
-        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
-            {% for other in craft.app.sites.allSites %}
-                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/root-files/' ~ other.handle) }}">{{ other.name }}</a>
-            {% endfor %}
-        </nav>
-        <hr>
+{% block actionButton %}
+    {% if canChangeFiles %}
+        {{ pk.modalButton('p-seo-add-file', 'Add a root file'|t('p-seo'), { class: 'submit add icon' }) }}
     {% endif %}
+{% endblock %}
 
-    <table class="data fullwidth">
-        <thead>
-            <tr>
-                <th scope="col">{{ 'File'|t('p-seo') }}</th>
-                <th scope="col">{{ 'Body'|t('p-seo') }}</th>
-                <th scope="col">{{ 'Served in'|t('p-seo') }}</th>
-                <th scope="col">{{ 'Content type'|t('p-seo') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in files %}
-                {% set file = row.file %}
+{% block content %}
+    {{ pk.assets() }}
+    {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
+
+    {% include 'p-seo/_includes/sites' with { site: site, base: 'p-seo/root-files/' } only %}
+
+    <p class="light p-seo-intro">
+        {{ 'Files served from the site’s root, such as robots.txt. robots.txt, humans.txt and llms.txt are on with default text; security.txt and ads.txt are off until they have text.'|t('p-seo') }}
+    </p>
+
+    <div class="tableview">
+        <table class="data fullwidth p-seo-root-files">
+            <thead>
                 <tr>
-                    <th scope="row">
-                        <a href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}"><code>/{{ file.path }}</code></a>
-                        {% if row.shadowed %}
-                            <p class="warning">{{ 'A file at this path in the web root is served instead. Delete it to serve this one.'|t('p-seo') }}</p>
-                        {% endif %}
-                    </th>
-                    <td>
-                        {% if bodies[file.handle] is defined %}
-                            {{ bodies[file.handle]|trim is empty ? 'Empty: not served'|t('p-seo') : 'This site’s own'|t('p-seo') }}
-                        {% elseif file.defaultBody|trim is not empty %}
-                            {{ 'Default'|t('p-seo') }}
-                        {% else %}
-                            {{ 'None: not served'|t('p-seo') }}
-                        {% endif %}
-                    </td>
-                    <td>
-                        {{ file.environments is empty ? 'Nowhere'|t('p-seo') : file.environments|join(', ') }}
-                        {% if not file.isServedIn(env) %}<span class="light">({{ 'not here'|t('p-seo') }})</span>{% endif %}
-                    </td>
-                    <td><code>{{ file.contentType }}</code></td>
+                    <th scope="col">{{ 'File'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'On {site}'|t('p-seo', { site: site.name }) }}</th>
+                    <th scope="col" class="thin"><span class="visually-hidden">{{ 'Switch'|t('p-seo') }}</span></th>
+                    <th scope="col" data-pk-advanced>{{ 'Content type'|t('p-seo') }}</th>
+                    <th scope="col" data-pk-advanced>{{ 'Environments'|t('p-seo') }}</th>
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for row in files %}
+                    {% set file = row.file %}
+                    {% set status = row.status %}
+                    <tr>
+                        <th scope="row">
+                            <a class="p-seo-root-files__path" href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}"><code>/{{ file.path }}</code></a>
+                            <span class="p-seo-key light" data-pk-advanced><code>{{ file.handle }}</code></span>
+                            {% if file.handle == 'robots' %}
+                                <p class="light p-seo-root-files__note">{{ 'Blocks every crawler outside the live site, whatever its text says.'|t('p-seo') }}</p>
+                            {% endif %}
+                            {% if not file.isServedIn(env) %}
+                                <p class="light p-seo-root-files__note">{{ 'Not served in this environment.'|t('p-seo') }}</p>
+                            {% endif %}
+                            {% if row.shadowed %}
+                                <p class="warning with-icon p-seo-root-files__note">{{ 'A file at this path on the server is served instead. Delete it from the server to serve this one.'|t('p-seo') }}</p>
+                            {% endif %}
+                        </th>
+                        <td>
+                            {{ status.label()|t('p-seo') }}
+                            {% if status.value == 'empty' %}
+                                <a class="p-seo-root-files__write" href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}">{{ 'Write its text'|t('p-seo') }}</a>
+                            {% endif %}
+                        </td>
+                        <td class="thin">
+                            {% if status.isOn() or status.canSwitchOn(file) %}
+                                <form method="post" accept-charset="UTF-8" class="p-seo-root-files__switch">
+                                    {{ csrfInput() }}
+                                    {{ actionInput('p-seo/root-file-bodies/switch') }}
+                                    {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+                                    {{ hiddenInput('siteId', site.id) }}
+                                    {{ hiddenInput('handle', file.handle) }}
+                                    {{ hiddenInput('on', status.isOn() ? '' : '1') }}
+                                    <button type="submit" class="pk-switch" role="switch" aria-checked="{{ status.isOn() ? 'true' : 'false' }}"
+                                        aria-label="{{ (status.isOn() ? 'Switch off /{path}' : 'Switch on /{path}')|t('p-seo', { path: file.path }) }}">
+                                        <span class="visually-hidden">{{ status.isOn() ? 'On'|t('p-seo') : 'Off'|t('p-seo') }}</span>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                        <td data-pk-advanced><code>{{ file.contentType }}</code></td>
+                        <td data-pk-advanced>
+                            {% if file.environments is empty %}
+                                {{ 'Nowhere'|t('p-seo') }}
+                            {% elseif '*' in file.environments %}
+                                {{ 'All environments'|t('p-seo') }}
+                            {% else %}
+                                {{ file.environments|join(', ') }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% if canChangeFiles %}
-        <hr>
-        <h2>{{ 'Add a root file'|t('p-seo') }}</h2>
-        <form method="post" accept-charset="UTF-8">
-            {{ csrfInput() }}
-            {{ actionInput('p-seo/root-file-config/save') }}
-            {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+        {% embed '_pk/modal' with { id: 'p-seo-add-file', title: 'Add a root file'|t('p-seo'), primaryLabel: 'Add file'|t('p-seo') } %}
+            {% block body %}
+                {% import '_includes/forms.twig' as forms %}
+                <form method="post" accept-charset="UTF-8" class="p-seo-add-file" data-p-seo-add-file>
+                    {{ csrfInput() }}
+                    {{ actionInput('p-seo/root-file-config/add') }}
+                    {{ hiddenInput('siteId', site.id) }}
 
-            {{ forms.textField({
-                label: 'Handle'|t('p-seo'),
-                instructions: 'Starts with a letter; letters, numbers, `-` and `_`.'|t('p-seo'),
-                id: 'handle',
-                name: 'handle',
-                code: true,
-                required: true,
-            }) }}
+                    {{ forms.radioGroupField({
+                        label: 'What are you adding?'|t('p-seo'),
+                        id: 'p-seo-file-kind',
+                        name: 'kind',
+                        value: 'android',
+                        options: kinds|filter((label, kind) => kind != 'custom')|map((label, kind) => { label: label|t('p-seo'), value: kind })|values,
+                    }) }}
+                    <div data-pk-advanced>
+                        {{ forms.radioGroupField({
+                            id: 'p-seo-file-kind-custom',
+                            name: 'kind',
+                            options: [{ label: 'Custom: any path and content type'|t('p-seo'), value: 'custom' }],
+                        }) }}
+                    </div>
 
-            {{ forms.textField({
-                label: 'Path'|t('p-seo'),
-                instructions: 'Relative to the site root, e.g. `.well-known/assetlinks.json`.'|t('p-seo'),
-                id: 'path',
-                name: 'path',
-                code: true,
-                required: true,
-            }) }}
+                    <p class="light" data-p-seo-kind-help="android">{{ 'Lets Android open links to this site in your app. Fill in your app’s package name and signing fingerprint after adding it.'|t('p-seo') }}</p>
+                    <p class="light" data-p-seo-kind-help="apple" hidden>{{ 'Lets iPhones open links to this site in your app. Fill in your Team ID and bundle ID after adding it.'|t('p-seo') }}</p>
+                    <p class="light" data-p-seo-kind-help="app-ads" hidden>{{ 'Lists who may sell ads in your apps. Add the lines your ad networks give you after adding it.'|t('p-seo') }}</p>
 
-            {{ forms.textField({
-                label: 'Content type'|t('p-seo'),
-                id: 'contentType',
-                name: 'contentType',
-                value: 'text/plain; charset=UTF-8',
-                code: true,
-            }) }}
+                    <div data-p-seo-kind-fields="verification" hidden>
+                        {{ forms.textField({
+                            label: 'File name'|t('p-seo'),
+                            instructions: 'Exactly as the search engine gives it, such as google1234abcd.html or BingSiteAuth.xml.'|t('p-seo'),
+                            id: 'p-seo-file-name',
+                            name: 'file[name]',
+                            code: true,
+                        }) }}
+                        {{ forms.textareaField({
+                            label: 'Contents'|t('p-seo'),
+                            instructions: 'Paste what the file should say.'|t('p-seo'),
+                            id: 'p-seo-file-code',
+                            name: 'file[code]',
+                            rows: 3,
+                            code: true,
+                        }) }}
+                    </div>
 
-            {{ forms.textField({
-                label: 'Environments'|t('p-seo'),
-                instructions: 'Comma-separated environment names, or `*` for all.'|t('p-seo'),
-                id: 'environments',
-                name: 'environments',
-                value: '*',
-                code: true,
-            }) }}
+                    <div data-p-seo-kind-fields="custom" hidden>
+                        {{ forms.textField({
+                            label: 'Path'|t('p-seo'),
+                            instructions: 'From the site root, such as .well-known/security.txt.'|t('p-seo'),
+                            id: 'p-seo-file-path',
+                            name: 'file[path]',
+                            code: true,
+                        }) }}
+                        {{ forms.textField({
+                            label: 'Content type'|t('p-seo'),
+                            id: 'p-seo-file-type',
+                            name: 'file[contentType]',
+                            value: 'text/plain; charset=UTF-8',
+                            code: true,
+                        }) }}
+                    </div>
 
-            <button type="submit" class="btn submit">{{ 'Add file'|t('p-seo') }}</button>
-        </form>
+                    <div data-pk-advanced>
+                        {{ forms.textField({
+                            label: 'Environments'|t('p-seo'),
+                            instructions: 'Environment names separated by commas. Leave blank for all environments.'|t('p-seo'),
+                            id: 'p-seo-file-environments',
+                            name: 'file[environments]',
+                            code: true,
+                        }) }}
+                    </div>
+                </form>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 {% endblock %}

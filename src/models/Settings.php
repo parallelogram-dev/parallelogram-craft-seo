@@ -54,6 +54,13 @@ final class Settings extends Model
     public int $titleLimit = 60;
 
     /**
+     * Whether trackers are output as ParallelogramJS DeferTracker blocks,
+     * which it loads after the first interaction, rather than as each
+     * vendor's own snippet.
+     */
+    public bool $useParallelogramJs = true;
+
+    /**
      * Whether pages in more than one site get an `x-default` hreflang link
      * to the primary site's version.
      */
@@ -81,7 +88,7 @@ final class Settings extends Model
         return [
             [['liveEnvironment', 'socialSizeSet'], 'required'],
             [['canonicalParams', 'imageAltField', 'liveEnvironment', 'socialSizeSet'], 'string'],
-            [['xDefault'], 'boolean'],
+            [['useParallelogramJs', 'xDefault'], 'boolean'],
             [['titleLimit', 'descriptionLimit'], 'integer', 'min' => 1],
         ];
     }

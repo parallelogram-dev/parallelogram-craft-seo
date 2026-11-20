@@ -1,0 +1,8 @@
+{#- Links to the same page for each site, on multi-site installs. Variables: site, base (e.g. 'p-seo/values/'). -#}
+{% if craft.app.isMultiSite %}
+    <nav class="p-seo-sites" aria-label="{{ 'Site'|t('app') }}">
+        {% for other in craft.app.sites.allSites %}
+            <a class="btn small{{ other.id == site.id ? ' active' }}" href="{{ cpUrl(base ~ other.handle) }}"{% if other.id == site.id %} aria-current="page"{% endif %}>{{ other.name }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}

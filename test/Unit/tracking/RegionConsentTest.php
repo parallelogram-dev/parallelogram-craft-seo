@@ -6,6 +6,7 @@ namespace parallelogram\seo\test\Unit\tracking;
 
 use parallelogram\seo\support\Read;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\ConsentPresets;
 use parallelogram\seo\tracking\RegionConsent;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,64 +20,86 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(RegionConsent::class)]
 #[UsesClass(Consent::class)]
+#[UsesClass(ConsentPresets::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class RegionConsentTest extends TestCase
 {
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{array<string, string>, string}>
      */
-    public static function provideLinesWithoutDefaults(): array
+    public static function provideClosestPresets(): array
     {
         return [
-            'no colon'            => ['AU analytics_storage=granted'],
-            'no regions'          => [': analytics_storage=granted'],
-            'no states'           => ['AU:'],
-            'an unknown type'     => ['AU: sneaky_storage=granted'],
-            'a state without one' => ['AU: analytics_storage'],
-            'a state not allowed' => ['AU: analytics_storage=maybe'],
+            'nothing granted'           => [['ad_storage' => 'denied'], ConsentPresets::ASK],
+            'analytics granted'         => [['analytics_storage' => 'granted'], ConsentPresets::ANALYTICS],
+            'advertising granted'       => [['ad_storage' => 'granted'], ConsentPresets::ALL],
+            'advertising and analytics' => [ConsentPresets::states(ConsentPresets::ALL), ConsentPresets::ALL],
+            'only personalisation'      => [['personalization_storage' => 'granted'], ConsentPresets::ASK],
         ];
     }
 
     #[Test]
-    #[DataProvider('provideLinesWithoutDefaults')]
-    public function ignoresLinesThatSetNothing(string $line): void
-    {
-        static::assertNull(RegionConsent::fromLine($line));
-    }
-
-    #[Test]
-    public function readsALineOfRegionsAndStates(): void
+    public function readsAControlPanelRowAsOneCountryWithAPreset(): void
     {
         static::assertEquals(
-            new RegionConsent(['AU', 'US-CA'], ['analytics_storage' => 'granted', 'ad_storage' => 'denied']),
-            RegionConsent::fromLine(' au, US-CA : analytics_storage = granted, ad_storage=denied '),
+            [
+                new RegionConsent(['AU'], ConsentPresets::states(ConsentPresets::ANALYTICS)),
+                new RegionConsent(['NZ'], ConsentPresets::states(ConsentPresets::ASK)),
+            ],
+            [
+                RegionConsent::fromArray(['region' => ' au ', 'preset' => 'analytics']),
+                RegionConsent::fromArray(['region' => 'NZ']),
+            ],
         );
     }
 
     #[Test]
-    public function readsRegionsFromAnExportOrTheControlPanel(): void
+    public function readsNothingFromAnythingButAList(): void
     {
-        $exported = [['regions' => ['NZ'], 'states' => ['ad_storage' => 'granted']], 'not a region'];
-        $typed    = "AU: analytics_storage=granted\n\nnonsense";
+        static::assertSame([], RegionConsent::listFrom('AU: analytics_storage=granted'));
+    }
+
+    #[Test]
+    public function readsSavedRegionsAndLeavesOutOnesThatSetNothing(): void
+    {
+        static::assertEquals(
+            [
+                new RegionConsent(['NZ', 'US-CA'], ['ad_storage' => 'granted']),
+                new RegionConsent(['AU'], ConsentPresets::states(ConsentPresets::ALL)),
+            ],
+            RegionConsent::listFrom([
+                ['regions' => ['nz', 'US-CA'], 'states' => ['ad_storage' => 'granted', 'sneaky' => 'granted']],
+                ['regions' => [], 'states' => ['ad_storage' => 'granted']],
+                ['regions' => ['FR'], 'states' => ['ad_storage' => 'maybe']],
+                ['region' => '', 'preset' => 'all'],
+                'not a region',
+                ['region' => 'AU', 'preset' => 'all'],
+            ]),
+        );
+    }
+
+    #[Test]
+    public function roundTripsThroughAnArrayAndGivesOneRowPerRegion(): void
+    {
+        $region = new RegionConsent(['AU', 'NZ'], ConsentPresets::states(ConsentPresets::ANALYTICS));
 
         static::assertEquals(
             [
-                [new RegionConsent(['NZ'], ['ad_storage' => 'granted']), new RegionConsent([], [])],
-                [new RegionConsent(['AU'], ['analytics_storage' => 'granted'])],
+                $region,
+                [['region' => 'AU', 'preset' => 'analytics'], ['region' => 'NZ', 'preset' => 'analytics']],
             ],
-            [RegionConsent::listFrom($exported), RegionConsent::listFrom($typed)],
+            [RegionConsent::fromArray($region->toArray()), $region->toRows()],
         );
     }
 
+    /**
+     * @param array<string, string> $states
+     */
     #[Test]
-    public function writesTheLineItReads(): void
+    #[DataProvider('provideClosestPresets')]
+    public function showsTheClosestPresetForSavedStates(array $states, string $preset): void
     {
-        $region = new RegionConsent(['AU', 'NZ'], ['analytics_storage' => 'granted', 'ad_storage' => 'denied']);
-
-        static::assertEquals(
-            [$region, $region],
-            [RegionConsent::fromLine($region->toLine()), RegionConsent::fromArray($region->toArray())],
-        );
+        static::assertSame($preset, (new RegionConsent(['AU'], $states))->preset());
     }
 }

@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\test\Unit\tracking;
 
+use parallelogram\seo\tracking\BuiltInTrackers;
 use parallelogram\seo\tracking\GoogleTagSnippet;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\SnippetTemplate;
 use parallelogram\seo\tracking\Tracker;
+use parallelogram\seo\tracking\TrackerGroup;
+use parallelogram\seo\tracking\TrackerInfo;
+use parallelogram\seo\tracking\TrackerRules;
+use parallelogram\seo\tracking\TrackerSnippets;
+use parallelogram\seo\tracking\TrackerType;
 use parallelogram\seo\tracking\VendorSnippets;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +34,12 @@ use function substr_count;
 #[UsesClass(SnippetTemplate::class)]
 #[UsesClass(Tracker::class)]
 #[UsesClass(Provider::class)]
+#[UsesClass(BuiltInTrackers::class)]
+#[UsesClass(TrackerInfo::class)]
+#[UsesClass(TrackerRules::class)]
+#[UsesClass(TrackerSnippets::class)]
+#[UsesClass(TrackerType::class)]
+#[UsesClass(TrackerGroup::class)]
 #[Group('unit')]
 final class VendorSnippetsTest extends TestCase
 {
@@ -53,10 +65,24 @@ final class VendorSnippetsTest extends TestCase
     }
 
     #[Test]
+    public function leavesOutTrackersWithoutAHeadSnippet(): void
+    {
+        $bare = new TrackerType('bare', new TrackerInfo('Bare', TrackerGroup::Analytics), new TrackerRules('\\d+'));
+
+        static::assertSame(
+            VendorSnippets::head([new Tracker(Provider::Fathom->type(), 'ABCDEFGH')], nonce: ''),
+            VendorSnippets::head([
+                new Tracker($bare, '1'),
+                new Tracker(Provider::Fathom->type(), 'ABCDEFGH'),
+            ], nonce: ''),
+        );
+    }
+
+    #[Test]
     #[DataProvider('provideHeadSnippets')]
     public function outputsEachVendorsSnippetWithTheNonce(Provider $provider, string $id, string $expected): void
     {
-        $html = VendorSnippets::head([new Tracker($provider, $id)], nonce: 'n1');
+        $html = VendorSnippets::head([new Tracker($provider->type(), $id)], nonce: 'n1');
 
         static::assertSame([true, true], [
             str_contains($html, $expected),
@@ -72,9 +98,9 @@ final class VendorSnippetsTest extends TestCase
                 . "\n"
                 . '<noscript><img height="1" width="1" style="display:none" alt="" src="https://px.ads.linkedin.com/collect/?pid=1234567&amp;fmt=gif"></noscript>',
             VendorSnippets::body([
-                new Tracker(Provider::Gtm, 'GTM-ABCD12'),
-                new Tracker(Provider::Clarity, 'abcd1234ef'),
-                new Tracker(Provider::LinkedinInsight, '1234567'),
+                new Tracker(Provider::Gtm->type(), 'GTM-ABCD12'),
+                new Tracker(Provider::Clarity->type(), 'abcd1234ef'),
+                new Tracker(Provider::LinkedinInsight->type(), '1234567'),
             ]),
         );
     }
@@ -83,7 +109,7 @@ final class VendorSnippetsTest extends TestCase
     public function putsTheGoogleTagFirst(): void
     {
         $html = VendorSnippets::head(
-            [new Tracker(Provider::Gtm, 'GTM-ABCD12'), new Tracker(Provider::Ga4, 'G-ABC123')],
+            [new Tracker(Provider::Gtm->type(), 'GTM-ABCD12'), new Tracker(Provider::Ga4->type(), 'G-ABC123')],
             nonce: '',
         );
 

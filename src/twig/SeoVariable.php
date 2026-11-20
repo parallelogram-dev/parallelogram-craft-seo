@@ -15,7 +15,7 @@ use parallelogram\seo\meta\Page;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\schema\GraphMerger;
 use parallelogram\seo\schema\SchemaRenderer;
-use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\tracking\TrackingOutput;
 use parallelogram\seo\tracking\TrackingRenderer;
 use Twig\Markup;
 
@@ -45,7 +45,7 @@ final class SeoVariable
 
     /**
      * @param Closure(?ElementInterface, TemplateOverrides, list<array<array-key, mixed>>): Page $resolve
-     * @param Closure(): ?Tracking $tracking The current site's tracking, or null where nothing is tracked.
+     * @param Closure(): ?TrackingOutput $tracking What the current page outputs for tracking, or null where nothing is tracked.
      */
     public function __construct(
         private readonly Closure $resolve,

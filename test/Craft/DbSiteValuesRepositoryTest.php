@@ -8,11 +8,17 @@ use Override;
 use parallelogram\seo\craft\DbSiteValuesRepository;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\TrackerEntry;
 use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\values\Business;
 use parallelogram\seo\values\Defaults;
 use parallelogram\seo\values\Identity;
+use parallelogram\seo\values\OpeningHours;
 use parallelogram\seo\values\Patterns;
+use parallelogram\seo\values\Presence;
 use parallelogram\seo\values\SiteValues;
+use parallelogram\seo\values\SocialNetwork;
+use parallelogram\seo\values\SocialProfile;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,10 +56,16 @@ final class DbSiteValuesRepositoryTest extends TestCase
                 'LocalBusiness',
                 'IF Pty Ltd',
                 null,
-                ['https://www.instagram.com/if'],
-                'https://x.test/?q={search_term_string}',
+                new Presence(
+                    [new SocialProfile(SocialNetwork::Instagram, 'https://www.instagram.com/if')],
+                    'https://x.test/?q={search_term_string}',
+                ),
+                new Business(
+                    phone: '+61 8 9000 0000',
+                    hours: [new OpeningHours(['Monday'], '09:00', '17:00')],
+                ),
             ),
-            new Tracking(['ga4' => 'G-ABC123'], useParallelogramJs: false, consent: new Consent(enabled: true)),
+            new Tracking([new TrackerEntry('ga4', 'G-ABC123')], new Consent(enabled: true)),
         );
 
         $repository->save(1, new SiteValues('Old'));

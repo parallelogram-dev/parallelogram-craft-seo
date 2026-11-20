@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace parallelogram\seo\tracking;
 
 use function implode;
+use function in_array;
 
 /**
  * Google's gtag.js snippet, loaded once and configured for every GA4 and
@@ -20,7 +21,7 @@ final class GoogleTagSnippet
 
     public static function handles(Tracker $tracker): bool
     {
-        return Provider::Ga4 === $tracker->provider || Provider::GoogleAds === $tracker->provider;
+        return in_array($tracker->type->name, [Provider::Ga4->value, Provider::GoogleAds->value], strict: true);
     }
 
     /**

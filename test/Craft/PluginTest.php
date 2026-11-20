@@ -18,6 +18,7 @@ use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
+use parallelogram\seo\tracking\TrackerEntry;
 use parallelogram\seo\tracking\Tracking;
 use parallelogram\seo\values\SiteValues;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -85,7 +86,10 @@ final class PluginTest extends TestCase
     #[Test]
     public function outputsTrackingOnlyInTheLiveEnvironment(): void
     {
-        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', tracking: new Tracking(['ga4' => 'G-ABC123'])));
+        (new DbSiteValuesRepository())->save(1, new SiteValues('IF', tracking: new Tracking([new TrackerEntry(
+            'ga4',
+            'G-ABC123',
+        )])));
         $view    = self::view();
         $offLive = $view->renderString('{{ seo.trackingBody() }}');
         $this->plugin()->setSettings(['liveEnvironment' => Craft::$app->env ?? '']);

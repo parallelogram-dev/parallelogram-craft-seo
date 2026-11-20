@@ -7,8 +7,6 @@ namespace parallelogram\seo\tracking;
 use parallelogram\seo\support\Read;
 
 use function array_keys;
-use function explode;
-use function implode;
 use function strtoupper;
 use function trim;
 
@@ -16,6 +14,9 @@ use function trim;
  * Consent defaults for some regions, sent as a separate
  * `gtag('consent', 'default', { …, region: [...] })` call. Google applies the
  * most specific region that matches a visitor.
+ *
+ * The CP edits them as rows of one country and a preset
+ * ({@see ConsentPresets}).
  *
  * @api
  */
@@ -31,10 +32,22 @@ final readonly class RegionConsent
     ) {}
 
     /**
+     * Reads a saved group (`regions` and `states`) or a CP row (`region`
+     * and `preset`).
+     *
      * @param array<array-key, mixed> $data
      */
     public static function fromArray(array $data): self
     {
+        $row = trim(Read::string($data['region'] ?? null));
+
+        if ('' !== $row) {
+            return new self(
+                [strtoupper($row)],
+                ConsentPresets::states(Read::string($data['preset'] ?? null, default: ConsentPresets::ASK)),
+            );
+        }
+
         $regions = [];
 
         foreach (Read::strings($data['regions'] ?? null) as $region) {
@@ -45,27 +58,8 @@ final readonly class RegionConsent
     }
 
     /**
-     * Reads a line such as `AU, NZ: analytics_storage=granted, ad_storage=denied`,
-     * or null when it names no regions or no known consent types.
-     */
-    public static function fromLine(string $line): ?self
-    {
-        $parts  = explode(':', $line, limit: 2);
-        $states = [];
-
-        foreach (Read::strings(explode(',', $parts[1] ?? '')) as $pair) {
-            $bits                   = explode('=', $pair, limit: 2);
-            $states[trim($bits[0])] = trim($bits[1] ?? '');
-        }
-
-        $region = self::fromArray(['regions' => explode(',', $parts[0]), 'states' => $states]);
-
-        return [] === $region->regions || [] === $region->states ? null : $region;
-    }
-
-    /**
-     * Regions from a list of arrays (export files) or text with one
-     * {@see fromLine()} line per group of regions (the CP).
+     * Groups and rows from a list, leaving out any without a region or a
+     * known consent type.
      *
      * @return list<self>
      */
@@ -75,13 +69,9 @@ final readonly class RegionConsent
         $list    = Read::array($value);
 
         foreach (array_keys($list) as $key) {
-            $regions[] = self::fromArray(Read::array($list[$key] ?? null));
-        }
+            $region = self::fromArray(Read::array($list[$key] ?? null));
 
-        foreach (explode("\n", Read::string($value)) as $line) {
-            $region = self::fromLine($line);
-
-            if (null === $region) {
+            if ([] === $region->regions || [] === $region->states) {
                 continue;
             }
 
@@ -89,6 +79,22 @@ final readonly class RegionConsent
         }
 
         return $regions;
+    }
+
+    /**
+     * The preset closest to these states, for the CP's rows: Allow
+     * everything when advertising is granted, Allow analytics when only
+     * analytics is, and Ask first otherwise.
+     */
+    public function preset(): string
+    {
+        $granted = fn(string $type): bool => Consent::GRANTED === ($this->states[$type] ?? Consent::DENIED);
+
+        return match (true) {
+            $granted('ad_storage')        => ConsentPresets::ALL,
+            $granted('analytics_storage') => ConsentPresets::ANALYTICS,
+            default                       => ConsentPresets::ASK,
+        };
     }
 
     /**
@@ -100,16 +106,18 @@ final readonly class RegionConsent
     }
 
     /**
-     * The line {@see fromLine()} reads.
+     * One CP row per region, each with the closest preset.
+     *
+     * @return list<array{region: string, preset: string}>
      */
-    public function toLine(): string
+    public function toRows(): array
     {
-        $pairs = [];
+        $rows = [];
 
-        foreach ($this->states as $type => $state) {
-            $pairs[] = "{$type}={$state}";
+        foreach ($this->regions as $region) {
+            $rows[] = ['region' => $region, 'preset' => $this->preset()];
         }
 
-        return implode(', ', $this->regions) . ': ' . implode(', ', $pairs);
+        return $rows;
     }
 }

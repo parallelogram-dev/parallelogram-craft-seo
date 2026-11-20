@@ -1,0 +1,10 @@
+{
+  "name": "parallelogram-craft-seo-assets",
+  "private": true,
+  "description": "Runs the control panel scripts' tests. The pages' tabs, modals, repeaters and selects come from craft-kit's CP UI kit.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "test:js": "node --test \"test/js/*.test.mjs\""
+  }
+}

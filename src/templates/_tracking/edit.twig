@@ -1,89 +1,144 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
 {% set title = 'Tracking'|t('p-seo') %}
 {% set selectedSubnavItem = 'tracking' %}
 {% set fullPageForm = true %}
+{% set consent = page.tracking.consent %}
+{% set categories = page.categories() %}
+{% set payload = page.payload() %}
+{% set countryOptions = countries|map((name, code) => { value: code, label: name })|values %}
+{% set consentShown = page.shownTypes() %}
 
 {% block content %}
+    {{ pk.assets() }}
+    {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
+
+    {{ pk.tabs({
+        trackers: { label: 'Trackers'|t('p-seo') },
+        consent: { label: 'Consent'|t('p-seo') },
+    }, 'trackers', { label: 'Tracking'|t('p-seo') }) }}
+
     {{ actionInput('p-seo/tracking/save') }}
     {{ redirectInput('p-seo/tracking/' ~ site.handle) }}
     {{ hiddenInput('siteId', site.id) }}
 
-    {% if craft.app.isMultiSite %}
-        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
-            {% for other in craft.app.sites.allSites %}
-                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/tracking/' ~ other.handle) }}">{{ other.name }}</a>
-            {% endfor %}
-        </nav>
-        <hr>
-    {% endif %}
+    {% include 'p-seo/_includes/sites' with { site: site, base: 'p-seo/tracking/' } only %}
 
-    <p>{{ 'Trackers and consent defaults are only output in the live environment.'|t('p-seo') }}</p>
+    <div id="trackers" class="p-seo-trackers" data-p-seo-trackers data-live-environment="{{ liveEnvironment }}">
+        <script type="application/json" data-p-seo-payload>{{ payload|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
 
-    {{ forms.lightswitchField({
-        label: 'Load trackers with ParallelogramJS'|t('p-seo'),
-        instructions: 'On: `seo.trackingBody()` outputs DeferTracker blocks that ParallelogramJS loads after the first interaction. Off: `seo()` outputs each vendor’s own snippet.'|t('p-seo'),
-        id: 'useParallelogramJs',
-        name: 'tracking[useParallelogramJs]',
-        on: tracking.useParallelogramJs,
-    }) }}
+        <div class="p-seo-toolbar">
+            <span class="p-seo-toolbar__summary" data-p-seo-tracker-count>{{ pk.count(payload.rows|length, 0, { one: 'tracker'|t('p-seo'), many: 'trackers'|t('p-seo'), empty: 'No trackers yet'|t('p-seo') }) }}</span>
+            <span class="p-seo-toolbar__hint">
+                {{ page.notLiveIn is null ? 'Live on this site'|t('p-seo') : 'Only output on the live site, not here'|t('p-seo') }}
+                {{ pk.info('Trackers are only output in the {env} environment, so staging and local copies never send visits to them. Each one asks for consent as shown, when consent is on.'|t('p-seo', { env: liveEnvironment })) }}
+            </span>
+            <span class="p-seo-toolbar__actions">
+                <button type="button" class="btn submit add icon" data-p-seo-add-tracker>{{ 'Add a tracker'|t('p-seo') }}</button>
+            </span>
+        </div>
 
-    <h2>{{ 'Trackers'|t('p-seo') }}</h2>
+        <ul class="p-seo-tracker-list" data-p-seo-tracker-list>
+            {%- for row in payload.rows %}
+                <li class="p-seo-tracker">
+                    <div class="p-seo-tracker__main"><strong>{{ row.type }}</strong></div>
+                    <div class="p-seo-tracker__id">
+                        {{ hiddenInput('tracking[trackers][r' ~ loop.index0 ~ '][type]', row.type) }}
+                        <input type="text" class="text code fullwidth" name="tracking[trackers][r{{ loop.index0 }}][id]" value="{{ row.id }}" aria-label="{{ row.type }} ID">
+                    </div>
+                </li>
+            {%- endfor %}
+        </ul>
 
-    {% for provider in providers %}
-        {{ forms.textField({
-            label: provider.label(),
-            id: 'tracking-' ~ provider.value,
-            name: 'tracking[ids][' ~ provider.value ~ ']',
-            value: tracking.ids[provider.value] ?? '',
-            code: true,
-            errors: provider.value in invalid ? ['This doesn’t look like a {label} id.'|t('p-seo', { label: provider.label() })] : [],
+        <div class="p-seo-empty" data-p-seo-trackers-empty hidden>
+            <span class="p-seo-empty__icon">{{ pk.icon('chart-line') }}</span>
+            <p><strong>{{ 'No trackers yet.'|t('p-seo') }}</strong><br>{{ 'Add Google Analytics, a Meta Pixel or another tracker with “Add a tracker”.'|t('p-seo') }}</p>
+        </div>
+    </div>
+
+    <div id="consent" class="hidden p-seo-consent" data-p-seo-consent>
+        {{ forms.lightswitchField({
+            label: 'Ask for consent'|t('p-seo'),
+            instructions: 'Trackers wait for a visitor’s consent before they set cookies.'|t('p-seo'),
+            headingSuffix: pk.info('This applies to every tracker: Google’s tags get Google Consent Mode, Microsoft Advertising, Meta and TikTok use their own consent controls, and the rest wait until consent is given. Your consent banner tells the site what the visitor chose.'|t('p-seo')),
+            id: 'consentEnabled',
+            name: 'tracking[consent][enabled]',
+            on: consent.enabled,
+            toggle: 'consent-details',
         }) }}
-    {% endfor %}
 
-    <hr>
-    <h2>{{ 'Google Consent Mode'|t('p-seo') }}</h2>
+        <div id="consent-details"{% if not consent.enabled %} class="hidden"{% endif %}>
+            <p class="light p-seo-consent__none" data-p-seo-consent-none{% if categories is not empty %} hidden{% endif %}>{{ 'None of the trackers added need consent, so there’s nothing to ask about yet.'|t('p-seo') }}</p>
 
-    {{ forms.lightswitchField({
-        label: 'Send consent defaults'|t('p-seo'),
-        instructions: 'Outputs `gtag(\'consent\', \'default\', …)` before any tag. A consent banner updates it with `window.dispatchEvent(new CustomEvent(\'p-seo:consent\', { detail: { analytics_storage: \'granted\' } }))`.'|t('p-seo'),
-        id: 'consentEnabled',
-        name: 'tracking[consent][enabled]',
-        on: tracking.consent.enabled,
-    }) }}
+            <div data-p-seo-consent-choices{% if categories is empty %} hidden{% endif %}>
+                {{ forms.radioGroupField({
+                    label: 'Before a visitor chooses'|t('p-seo'),
+                    instructions: 'What trackers may do until the consent banner is answered.'|t('p-seo'),
+                    id: 'consentPreset',
+                    name: 'tracking[consent][preset]',
+                    value: page.preset(),
+                    options: siteChoices|map((label, value) => { label: label|t('p-seo'), value: value })|values,
+                }) }}
 
-    {% for type in consentTypes %}
-        {{ forms.selectField({
-            label: type,
-            id: 'consent-' ~ type,
-            name: 'tracking[consent][states][' ~ type ~ ']',
-            value: tracking.consent.states[type] ?? 'denied',
-            options: [
-                { label: 'Denied'|t('p-seo'), value: 'denied' },
-                { label: 'Granted'|t('p-seo'), value: 'granted' },
-            ],
-        }) }}
-    {% endfor %}
+                <div class="p-seo-consent__custom" data-p-seo-consent-custom{% if page.preset() != 'custom' %} hidden{% endif %}>
+                    {% for type, label in consentLabels %}
+                        {% set shown = type in consentShown %}
+                        <div class="field p-seo-consent__type" data-consent-type="{{ type }}"{% if not shown %} hidden{% endif %}>
+                            <div class="heading">
+                                <label for="consent-{{ type }}">{{ label|t('p-seo') }}</label>
+                                <span class="p-seo-key light"><code>{{ type }}</code></span>
+                            </div>
+                            {{ forms.select({
+                                id: 'consent-' ~ type,
+                                name: 'tracking[consent][states][' ~ type ~ ']',
+                                value: consent.states[type] ?? 'denied',
+                                options: [
+                                    { label: 'Ask first'|t('p-seo'), value: 'denied' },
+                                    { label: 'Allowed'|t('p-seo'), value: 'granted' },
+                                ],
+                            }) }}
+                        </div>
+                    {% endfor %}
+                </div>
 
-    {{ forms.textField({
-        label: 'Wait for update (ms)'|t('p-seo'),
-        instructions: 'How long tags wait for a banner’s update before using the defaults.'|t('p-seo'),
-        id: 'waitForUpdate',
-        name: 'tracking[consent][waitForUpdate]',
-        value: tracking.consent.waitForUpdate,
-        type: 'number',
-        min: 0,
-        size: 6,
-    }) }}
+                {% embed '_includes/forms/field' with {
+                    label: 'Different defaults for some countries'|t('p-seo'),
+                    instructions: 'For example, allow analytics in Australia but ask first in the UK and Europe.'|t('p-seo'),
+                    id: 'consentRegions',
+                } %}
+                    {% block input %}
+                        {% import '_pk/macros' as pk %}
+                        {{ pk.repeater('tracking[consent][regions]', [
+                            { name: 'region', label: 'Country'|t('p-seo'), type: 'select', required: true, options: countryOptions },
+                            { name: 'preset', label: 'Before a visitor chooses'|t('p-seo'), type: 'select', required: true, options: regionChoices|map((label, value) => { label: label|t('p-seo'), value: value })|values },
+                        ], consent.regionRows(), { addLabel: 'Add a country'|t('p-seo'), id: 'consentRegions' }) }}
+                    {% endblock %}
+                {% endembed %}
 
-    {{ forms.textareaField({
-        label: 'Region defaults'|t('p-seo'),
-        instructions: 'One line per group of regions, e.g. `AU, NZ: analytics_storage=granted, ad_storage=denied`. Regions are ISO country or subdivision codes.'|t('p-seo'),
-        id: 'consentRegions',
-        name: 'tracking[consent][regions]',
-        value: tracking.consent.regions|map(region => region.toLine())|join("\n"),
-        rows: 4,
-        code: true,
-    }) }}
+                <div data-pk-advanced>
+                    {{ forms.textField({
+                        label: 'Wait for the banner (ms)'|t('p-seo'),
+                        instructions: 'How long Google’s tags wait for the banner’s answer before using these defaults.'|t('p-seo'),
+                        id: 'waitForUpdate',
+                        name: 'tracking[consent][waitForUpdate]',
+                        value: consent.waitForUpdate,
+                        type: 'number',
+                        min: 0,
+                        size: 6,
+                    }) }}
+                </div>
+
+                <details class="p-seo-developers">
+                    <summary>{{ 'For developers'|t('p-seo') }}</summary>
+                    <p>{{ 'Have the consent banner dispatch this event with the choices, using Google Consent Mode’s names:'|t('p-seo') }}</p>
+                    <pre class="code"><code>window.dispatchEvent(new CustomEvent('p-seo:consent', {
+  detail: { analytics_storage: 'granted', ad_storage: 'denied' },
+}));</code></pre>
+                    <p>{{ 'A banner that runs before the page’s own scripts can set window.pSeoConsent to the same object instead.'|t('p-seo') }}</p>
+                </details>
+            </div>
+        </div>
+    </div>
 {% endblock %}

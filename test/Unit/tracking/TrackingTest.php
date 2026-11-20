@@ -5,10 +5,20 @@ declare(strict_types=1);
 namespace parallelogram\seo\test\Unit\tracking;
 
 use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\BuiltInTrackers;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\ConsentPresets;
+use parallelogram\seo\tracking\ConsentSignal;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\RegionConsent;
 use parallelogram\seo\tracking\Tracker;
+use parallelogram\seo\tracking\TrackerEntry;
+use parallelogram\seo\tracking\TrackerGroup;
+use parallelogram\seo\tracking\TrackerInfo;
+use parallelogram\seo\tracking\TrackerRules;
+use parallelogram\seo\tracking\TrackerSnippets;
+use parallelogram\seo\tracking\TrackerType;
+use parallelogram\seo\tracking\TrackerTypes;
 use parallelogram\seo\tracking\Tracking;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -20,56 +30,57 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(Tracking::class)]
+#[UsesClass(BuiltInTrackers::class)]
 #[UsesClass(Consent::class)]
+#[UsesClass(ConsentPresets::class)]
+#[UsesClass(ConsentSignal::class)]
 #[UsesClass(Provider::class)]
+#[UsesClass(Read::class)]
 #[UsesClass(RegionConsent::class)]
 #[UsesClass(Tracker::class)]
-#[UsesClass(Read::class)]
+#[UsesClass(TrackerEntry::class)]
+#[UsesClass(TrackerGroup::class)]
+#[UsesClass(TrackerInfo::class)]
+#[UsesClass(TrackerRules::class)]
+#[UsesClass(TrackerSnippets::class)]
+#[UsesClass(TrackerType::class)]
+#[UsesClass(TrackerTypes::class)]
 #[Group('unit')]
 final class TrackingTest extends TestCase
 {
     #[Test]
-    public function isEmptyUntilATrackerOrConsentDefaultsAreSet(): void
+    public function listsEntriesWhoseIdDoesNotLookRightOrWhoseTypeIsUnknown(): void
     {
-        static::assertSame(
-            [true, true, false, false],
+        $tracking = new Tracking([
+            new TrackerEntry('ga4', 'UA-12345-1'),
+            new TrackerEntry('gtm', 'GTM-ABCD12'),
+            new TrackerEntry('myspace', '1'),
+        ]);
+
+        static::assertEquals(
+            [new TrackerEntry('ga4', 'UA-12345-1'), new TrackerEntry('myspace', '1')],
+            $tracking->invalid(TrackerTypes::builtIn()),
+        );
+    }
+
+    #[Test]
+    public function outputsOnlyValidTrackersInTheOrderTheyWereAdded(): void
+    {
+        $tracking = new Tracking([
+            new TrackerEntry('fathom', 'ABCDEFGH'),
+            new TrackerEntry('ga4', 'G-ABC123'),
+            new TrackerEntry('gtm', 'nope'),
+            new TrackerEntry('ga4', 'G-XYZ789'),
+            new TrackerEntry('myspace', '1'),
+        ]);
+
+        static::assertEquals(
             [
-                (new Tracking())->isEmpty(),
-                (new Tracking(['ga4' => 'not an id']))->isEmpty(),
-                (new Tracking(['ga4' => 'G-ABC123']))->isEmpty(),
-                (new Tracking(consent: new Consent(enabled: true)))->isEmpty(),
+                new Tracker(Provider::Fathom->type(), 'ABCDEFGH'),
+                new Tracker(Provider::Ga4->type(), 'G-ABC123'),
+                new Tracker(Provider::Ga4->type(), 'G-XYZ789'),
             ],
-        );
-    }
-
-    #[Test]
-    public function keepsKnownProvidersAndTrimsTheirIds(): void
-    {
-        static::assertEquals(
-            new Tracking(['ga4' => 'G-ABC123', 'gtm' => 'GTM-ABCD12'], useParallelogramJs: false),
-            Tracking::fromArray([
-                'ids' => ['ga4' => ' G-ABC123 ', 'gtm' => 'GTM-ABCD12', 'myspace' => '1', 'clarity' => '  '],
-                'useParallelogramJs' => '',
-            ]),
-        );
-    }
-
-    #[Test]
-    public function listsIdsThatDoNotLookRight(): void
-    {
-        $tracking = new Tracking(['ga4' => 'UA-12345-1', 'gtm' => 'GTM-ABCD12', 'fathom' => 'nope']);
-
-        static::assertSame([Provider::Ga4, Provider::Fathom], $tracking->invalid());
-    }
-
-    #[Test]
-    public function outputsOnlyValidTrackersInProviderOrder(): void
-    {
-        $tracking = new Tracking(['fathom' => 'ABCDEFGH', 'ga4' => 'G-ABC123', 'gtm' => 'nope']);
-
-        static::assertEquals(
-            [new Tracker(Provider::Ga4, 'G-ABC123'), new Tracker(Provider::Fathom, 'ABCDEFGH')],
-            $tracking->trackers(),
+            $tracking->trackers(TrackerTypes::builtIn()),
         );
     }
 
@@ -77,11 +88,10 @@ final class TrackingTest extends TestCase
     public function roundTripsThroughAnArray(): void
     {
         $tracking = new Tracking(
-            ['ga4' => 'G-ABC123'],
-            useParallelogramJs: false,
-            consent: new Consent(
+            [new TrackerEntry('ga4', 'G-ABC123'), new TrackerEntry('acme', '42')],
+            new Consent(
                 enabled: true,
-                regions: [new RegionConsent(['AU'], ['ad_storage' => 'granted'])],
+                regions: [new RegionConsent(['AU'], ConsentPresets::states(ConsentPresets::ALL))],
             ),
         );
 

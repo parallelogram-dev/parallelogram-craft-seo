@@ -1,4 +1,24 @@
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
+
+{% if currentUser.admin %}
+    {{ pk.assets() }}
+    <div class="field">
+        <div class="heading"><label>{{ 'Advanced mode'|t('p-seo') }}</label></div>
+        <div class="instructions"><p>{{ 'Shows technical options on the SEO pages, such as file handles, content types and the site search address. It only changes your own view, and applies to every Parallelogram plugin.'|t('p-seo') }}</p></div>
+        {{ pk.advancedSwitch('p-seo') }}
+    </div>
+    <hr>
+{% endif %}
+
+{{ forms.lightswitchField({
+    label: 'Load trackers with ParallelogramJS'|t('p-seo'),
+    instructions: 'On when the site uses ParallelogramJS: trackers load after the visitor first interacts with the page, which keeps it fast. Off: each tracker’s own script loads with the page.'|t('p-seo'),
+    headingSuffix: pk.info('With this on, put {{ seo.trackingBody() }} near the start of the page body.'|t('p-seo')),
+    id: 'useParallelogramJs',
+    name: 'useParallelogramJs',
+    on: settings.useParallelogramJs,
+}) }}
 
 {{ forms.autosuggestField({
     label: 'Live environment'|t('p-seo'),

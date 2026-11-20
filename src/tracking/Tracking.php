@@ -6,114 +6,95 @@ namespace parallelogram\seo\tracking;
 
 use parallelogram\seo\support\Read;
 
-use function array_key_exists;
-use function trim;
-
 /**
- * A site's trackers and consent defaults. With ParallelogramJS, trackers are
- * output as DeferTracker blocks it loads after the first interaction;
- * without it, as each vendor's own snippet.
+ * A site's trackers and consent defaults. A site can have more than one
+ * tracker of a kind, such as two GA4 properties.
+ *
+ * Trackers are kept as saved ({@see TrackerEntry}), including kinds no
+ * longer registered, and only output when {@see trackers()} finds their kind
+ * and their ID passes its check.
  *
  * @api
  */
 final readonly class Tracking
 {
     /**
-     * @param array<string, string> $ids Tracker ids by provider name ({@see Provider}).
+     * @param list<TrackerEntry> $entries
      */
     public function __construct(
-        public array $ids = [],
-        public bool $useParallelogramJs = true,
+        public array $entries = [],
         public Consent $consent = new Consent(),
     ) {}
 
     /**
-     * Reads tracking from a form, an export file or a database row. Unknown
-     * providers are dropped; ids are kept as typed, so the CP can show which
-     * are invalid.
+     * Reads tracking from a form, an export file or a database row: tracker
+     * rows (`trackers`), or the IDs by kind (`ids`) saved before a site could
+     * have more than one tracker of a kind. Rows without a kind or an ID are
+     * dropped; IDs are kept as typed, so the CP can show which are invalid.
      *
      * @param array<array-key, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        $ids = [];
-
-        foreach (Read::map($data['ids'] ?? null) as $name => $id) {
-            if (null === Provider::tryFrom($name) || '' === trim($id)) {
-                continue;
-            }
-
-            $ids[$name] = trim($id);
-        }
-
         return new self(
-            $ids,
-            Read::bool($data['useParallelogramJs'] ?? null, default: true),
+            TrackerEntry::listFrom($data),
             Consent::fromArray(Read::array($data['consent'] ?? null)),
         );
     }
 
     /**
-     * Providers whose id doesn't look like one of theirs.
+     * Rows whose kind isn't registered or whose ID doesn't look like one of
+     * its kind's.
      *
-     * @return list<Provider>
+     * @return list<TrackerEntry>
      */
-    public function invalid(): array
+    public function invalid(TrackerTypes $types): array
     {
         $invalid = [];
 
-        foreach (Provider::cases() as $provider) {
-            if (
-                ! array_key_exists($provider->value, $this->ids)
-                || $provider->isValidId($this->ids[$provider->value])
-            ) {
+        foreach ($this->entries as $entry) {
+            if ($types->get($entry->type)?->isValidId($entry->id) ?? false) {
                 continue;
             }
 
-            $invalid[] = $provider;
+            $invalid[] = $entry;
         }
 
         return $invalid;
     }
 
     /**
-     * Whether anything would be output: a tracker or consent defaults.
-     */
-    public function isEmpty(): bool
-    {
-        return [] === $this->trackers() && ! $this->consent->enabled;
-    }
-
-    /**
-     * @return array{ids: array<string, string>, useParallelogramJs: bool, consent: array{enabled: bool, states: array<string, string>, waitForUpdate: int, regions: list<array{regions: list<string>, states: array<string, string>}>}}
+     * @return array{trackers: list<array{type: string, id: string}>, consent: array{enabled: bool, states: array<string, string>, waitForUpdate: int, regions: list<array{regions: list<string>, states: array<string, string>}>}}
      */
     public function toArray(): array
     {
-        return [
-            'ids'                => $this->ids,
-            'useParallelogramJs' => $this->useParallelogramJs,
-            'consent'            => $this->consent->toArray(),
-        ];
+        $trackers = [];
+
+        foreach ($this->entries as $entry) {
+            $trackers[] = $entry->toArray();
+        }
+
+        return ['trackers' => $trackers, 'consent' => $this->consent->toArray()];
     }
 
     /**
-     * The trackers with valid ids, in {@see Provider} order. Invalid ids are
-     * never output.
+     * The trackers whose kind is registered and whose ID passes its check,
+     * in the order they were added. Invalid IDs are never output.
      *
      * @return list<Tracker>
      */
-    public function trackers(): array
+    public function trackers(TrackerTypes $types): array
     {
         $trackers = [];
 
-        foreach (Provider::cases() as $provider) {
-            $id = $this->ids[$provider->value] ?? '';
+        foreach ($this->entries as $entry) {
+            $type = $types->get($entry->type);
 
-            if (! $provider->isValidId($id)) {
+            if (null === $type || ! $type->isValidId($entry->id)) {
                 continue;
             }
 
-            $trackers[] = new Tracker($provider, $id);
+            $trackers[] = new Tracker($type, $entry->id);
         }
 
         return $trackers;

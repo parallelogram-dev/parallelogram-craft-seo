@@ -17,11 +17,18 @@ use parallelogram\seo\meta\Share;
 use parallelogram\seo\meta\TemplateOverrides;
 use parallelogram\seo\schema\SchemaRenderer;
 use parallelogram\seo\support\Read;
+use parallelogram\seo\tracking\BuiltInTrackers;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\ConsentSignal;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\RegionConsent;
 use parallelogram\seo\tracking\Tracker;
-use parallelogram\seo\tracking\Tracking;
+use parallelogram\seo\tracking\TrackerGroup;
+use parallelogram\seo\tracking\TrackerInfo;
+use parallelogram\seo\tracking\TrackerRules;
+use parallelogram\seo\tracking\TrackerSnippets;
+use parallelogram\seo\tracking\TrackerType;
+use parallelogram\seo\tracking\TrackingOutput;
 use parallelogram\seo\tracking\TrackingRenderer;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
@@ -52,7 +59,14 @@ use function str_ends_with;
 #[UsesClass(Share::class)]
 #[CoversClass(Page::class)]
 #[UsesClass(SchemaRenderer::class)]
-#[UsesClass(Tracking::class)]
+#[UsesClass(BuiltInTrackers::class)]
+#[UsesClass(ConsentSignal::class)]
+#[UsesClass(TrackerGroup::class)]
+#[UsesClass(TrackerInfo::class)]
+#[UsesClass(TrackerRules::class)]
+#[UsesClass(TrackerSnippets::class)]
+#[UsesClass(TrackerType::class)]
+#[UsesClass(TrackingOutput::class)]
 #[UsesClass(TrackingRenderer::class)]
 #[UsesClass(Consent::class)]
 #[UsesClass(Provider::class)]
@@ -67,7 +81,7 @@ final class SeoVariableTest extends TestCase
      * the graph, and records the element. Tracking is the given one, or none,
      * as outside the live environment.
      */
-    private static function variable(?ElementInterface &$seen = null, ?Tracking $tracking = null): SeoVariable
+    private static function variable(?ElementInterface &$seen = null, ?TrackingOutput $tracking = null): SeoVariable
     {
         return new SeoVariable(
             static function (
@@ -89,7 +103,7 @@ final class SeoVariableTest extends TestCase
                     $nodes,
                 );
             },
-            static fn(): ?Tracking => $tracking,
+            static fn(): ?TrackingOutput => $tracking,
         );
     }
 
@@ -99,13 +113,17 @@ final class SeoVariableTest extends TestCase
     #[Test]
     public function addsConsentDefaultsToTheHeadWithTheNonce(): void
     {
-        $variable = self::variable(tracking: new Tracking(consent: new Consent(enabled: true)));
+        $output = new TrackingOutput(
+            [new Tracker(Provider::Ga4->type(), 'G-ABC123')],
+            new Consent(enabled: true),
+        );
+        $variable = self::variable(tracking: $output);
 
         static::assertSame(['', true], [
             $variable->nonce('abc123'),
             str_ends_with(
                 $variable->render(),
-                TrackingRenderer::head(new Tracking(consent: new Consent(enabled: true)), nonce: 'abc123'),
+                TrackingRenderer::head($output, nonce: 'abc123'),
             ),
         ]);
     }
@@ -142,7 +160,7 @@ final class SeoVariableTest extends TestCase
     #[Test]
     public function outputsTrackingBlocksForTheBody(): void
     {
-        $variable = self::variable(tracking: new Tracking(['clarity' => 'abcd1234']));
+        $variable = self::variable(tracking: new TrackingOutput([new Tracker(Provider::Clarity->type(), 'abcd1234')]));
 
         static::assertSame(
             '<script type="application/json" data-defer-tracker="clarity">{"id":"abcd1234"}</script>',

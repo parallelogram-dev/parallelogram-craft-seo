@@ -6,6 +6,7 @@ namespace parallelogram\seo\tracking;
 
 use JsonException;
 
+use function array_filter;
 use function htmlspecialchars;
 use function implode;
 use function json_encode;
@@ -19,16 +20,18 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 
 /**
- * The tracking markup for a page: Consent Mode defaults and the vendor
- * snippets in the head, and ParallelogramJS DeferTracker blocks (or the
- * vendors' no-JavaScript fallbacks) in the body.
+ * The tracking markup for a page: consent defaults and the vendor snippets
+ * in the head, and ParallelogramJS DeferTracker blocks (or the vendors'
+ * no-JavaScript fallbacks) in the body.
  *
- * Consent defaults come first in the head, before anything that loads a tag.
- * A banner updates them by dispatching
+ * Consent defaults come first in the head, before anything that loads a
+ * tag. A banner updates them by dispatching
  * `new CustomEvent('p-seo:consent', { detail: { analytics_storage: 'granted' } })`
- * on `window`. Each update is also merged into `window.pSeoConsent`, which
- * {@see ConsentGate} reads to release held vendor snippets; a banner that
- * runs before this script can set `window.pSeoConsent` itself.
+ * on `window`. Each update is merged into `window.pSeoConsent`, which
+ * {@see ConsentGate} and {@see ConsentSignal} read; a banner that runs
+ * before this script can set `window.pSeoConsent` itself. Google's
+ * `gtag('consent', …)` calls are only sent when a Google tag is among the
+ * trackers.
  *
  * @api
  */
@@ -51,25 +54,25 @@ final class TrackingRenderer
      *
      * @throws JsonException When a block's config can't be written as JSON.
      */
-    public static function body(Tracking $tracking, string $nonce = ''): string
+    public static function body(TrackingOutput $output, string $nonce = ''): string
     {
-        if (! $tracking->useParallelogramJs) {
-            return $tracking->consent->enabled
-                ? ConsentGate::body($tracking->trackers())
-                : VendorSnippets::body($tracking->trackers());
+        if (! $output->useParallelogramJs) {
+            return $output->hasConsent()
+                ? ConsentGate::body($output->trackers)
+                : VendorSnippets::body($output->trackers);
         }
 
         $blocks = [];
 
-        foreach ($tracking->trackers() as $tracker) {
+        foreach ($output->trackers as $tracker) {
             $blocks[] =
                 '<script type="application/json" data-defer-tracker="'
-                . $tracker->provider->value
+                . htmlspecialchars($tracker->type->name, ENT_QUOTES)
                 . '"'
                 . self::attribute($nonce)
                 . '>'
                 . (string) json_encode(
-                    $tracking->consent->enabled ? $tracker->configWithConsent() : $tracker->config(),
+                    $output->hasConsent() ? $tracker->configWithConsent() : $tracker->config(),
                     self::JSON_FLAGS,
                 )
                 . '</script>';
@@ -79,31 +82,38 @@ final class TrackingRenderer
     }
 
     /**
-     * Consent Mode defaults and the listener that updates them, or nothing
-     * when Consent Mode is off.
+     * The consent defaults and the listener that keeps `window.pSeoConsent`
+     * up to date, or nothing when consent isn't needed.
      *
      * @throws JsonException When a state can't be written as JSON.
      */
-    public static function consent(Consent $consent, string $nonce = ''): string
+    public static function consent(TrackingOutput $output, string $nonce = ''): string
     {
-        if (! $consent->enabled) {
+        if (! $output->hasConsent()) {
             return '';
         }
 
-        $calls = [
-            "gtag('consent','default',"
+        $google  = $output->hasGoogle();
+        $consent = $output->consent;
+        $calls   = [];
+
+        if ($google) {
+            $calls[] =
+                "gtag('consent','default',"
                 . (string) json_encode(
                     $consent->states + ['wait_for_update' => $consent->waitForUpdate],
                     self::JSON_FLAGS,
                 )
-                . ');',
-        ];
-
-        foreach ($consent->regions as $region) {
-            $calls[] =
-                "gtag('consent','default',"
-                . (string) json_encode($region->states + ['region' => $region->regions], self::JSON_FLAGS)
                 . ');';
+
+            foreach ($consent->regions as $region) {
+                $calls[] =
+                    "gtag('consent','default',"
+                    . (string) json_encode($region->states + ['region' => $region->regions], self::JSON_FLAGS)
+                    . ');';
+            }
+
+            $calls[] = "if(window.pSeoConsent&&typeof window.pSeoConsent==='object'){gtag('consent','update',window.pSeoConsent);}";
         }
 
         return (
@@ -111,40 +121,31 @@ final class TrackingRenderer
                 . self::attribute($nonce)
                 . '>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
                 . implode('', $calls)
-                . "if(window.pSeoConsent&&typeof window.pSeoConsent==='object'){gtag('consent','update',window.pSeoConsent);}"
                 . "window.addEventListener('"
                 . self::CONSENT_EVENT
-                . "',function(e){if(e.detail&&typeof e.detail==='object'){window.pSeoConsent=Object.assign({},window.pSeoConsent,e.detail);gtag('consent','update',e.detail);}});</script>"
+                . "',function(e){if(e.detail&&typeof e.detail==='object'){window.pSeoConsent=Object.assign({},window.pSeoConsent,e.detail);"
+                . ($google ? "gtag('consent','update',e.detail);" : '')
+                . '}});</script>'
         );
     }
 
     /**
-     * For the head: Consent Mode defaults first, then, without
-     * ParallelogramJS, each vendor's snippet.
+     * For the head: consent defaults first, then, without ParallelogramJS,
+     * each vendor's snippet.
      *
      * @throws JsonException When a consent state can't be written as JSON.
      */
-    public static function head(Tracking $tracking, string $nonce = ''): string
+    public static function head(TrackingOutput $output, string $nonce = ''): string
     {
-        $parts = [self::consent($tracking->consent, $nonce)];
+        $parts = [self::consent($output, $nonce)];
 
-        if (! $tracking->useParallelogramJs) {
-            $parts[] = $tracking->consent->enabled
-                ? ConsentGate::head($tracking->trackers(), $nonce)
-                : VendorSnippets::head($tracking->trackers(), $nonce);
+        if (! $output->useParallelogramJs) {
+            $parts[] = $output->hasConsent()
+                ? ConsentGate::head($output->trackers, $nonce)
+                : VendorSnippets::head($output->trackers, $nonce);
         }
 
-        $html = [];
-
-        foreach ($parts as $part) {
-            if ('' === $part) {
-                continue;
-            }
-
-            $html[] = $part;
-        }
-
-        return implode("\n", $html);
+        return implode("\n", array_filter($parts, static fn(string $part): bool => '' !== $part));
     }
 
     private static function attribute(string $nonce): string

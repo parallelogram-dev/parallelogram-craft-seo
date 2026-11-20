@@ -1,116 +1,184 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
-{% set title = 'SEO values'|t('p-seo') %}
+{% set title = 'Site values'|t('p-seo') %}
 {% set selectedSubnavItem = 'values' %}
 {% set fullPageForm = true %}
+{% set identity = values.identity %}
+{% set business = identity.business %}
 
 {% block content %}
+    {{ pk.assets() }}
+    {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
+
+    {{ pk.tabs({
+        general: { label: 'General'|t('p-seo') },
+        organisation: { label: 'Organisation'|t('p-seo') },
+        profiles: { label: 'Social profiles'|t('p-seo') },
+    }, 'general', { label: 'Site values'|t('p-seo') }) }}
+
     {{ actionInput('p-seo/values/save') }}
     {{ redirectInput('p-seo/values/' ~ site.handle) }}
     {{ hiddenInput('siteId', site.id) }}
 
-    {% if craft.app.isMultiSite %}
-        <nav class="btngroup" aria-label="{{ 'Site'|t('app') }}">
-            {% for other in craft.app.sites.allSites %}
-                <a class="btn{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-seo/values/' ~ other.handle) }}">{{ other.name }}</a>
-            {% endfor %}
-        </nav>
-        <hr>
-    {% endif %}
+    {% include 'p-seo/_includes/sites' with { site: site, base: 'p-seo/values/' } only %}
 
-    {{ forms.textField({
-        label: 'Site name'|t('p-seo'),
-        instructions: 'Used as `og:site_name` and as `{siteName}` in patterns.'|t('p-seo'),
-        id: 'siteName',
-        name: 'values[siteName]',
-        value: values.siteName,
-    }) }}
+    <div id="general">
+        {{ forms.textField({
+            label: 'Site name'|t('p-seo'),
+            instructions: 'How the site is named when its pages are shared.'|t('p-seo'),
+            headingSuffix: pk.info('Used as og:site_name, and as {siteName} in the title pattern and the organisation’s name.'|t('p-seo')),
+            id: 'siteName',
+            name: 'values[siteName]',
+            value: values.siteName,
+        }) }}
 
-    {{ forms.textareaField({
-        label: 'Default description'|t('p-seo'),
-        instructions: 'Used where a profile’s description chain reaches `default`, and for pages without a profile.'|t('p-seo'),
-        id: 'defaultDescription',
-        name: 'values[defaultDescription]',
-        value: values.defaults.description,
-        rows: 3,
-    }) }}
+        {{ forms.textareaField({
+            label: 'Default description'|t('p-seo'),
+            instructions: 'Used for pages that don’t have a description of their own.'|t('p-seo'),
+            id: 'defaultDescription',
+            name: 'values[defaultDescription]',
+            value: values.defaults.description,
+            rows: 3,
+        }) }}
 
-    {{ forms.elementSelectField({
-        label: 'Default image'|t('p-seo'),
-        instructions: 'Shared where a profile’s image chain reaches `default`.'|t('p-seo'),
-        id: 'defaultImageId',
-        name: 'values[defaultImageId]',
-        elementType: 'craft\\elements\\Asset',
-        elements: defaultImage ? [defaultImage] : [],
-        limit: 1,
-        criteria: { kind: ['image'] },
-    }) }}
+        {{ forms.elementSelectField({
+            label: 'Default image'|t('p-seo'),
+            instructions: 'Shown when a page without an image of its own is shared.'|t('p-seo'),
+            id: 'defaultImageId',
+            name: 'values[defaultImageId]',
+            elementType: 'craft\\elements\\Asset',
+            elements: defaultImage ? [defaultImage] : [],
+            limit: 1,
+            criteria: { kind: ['image'] },
+        }) }}
+        {% if not defaultImage %}
+            <p class="warning with-icon p-seo-notice">{{ 'No default image is set, so pages without an image of their own share no picture. Choose one above, such as the logo or a favourite project photo.'|t('p-seo') }}</p>
+        {% endif %}
 
-    {{ forms.textField({
-        label: 'Title pattern'|t('p-seo'),
-        instructions: '`{title}` is the title the fallbacks found, `{siteName}` the site name; anything else is read from the element, e.g. `{section.name}`.'|t('p-seo'),
-        id: 'titlePattern',
-        name: 'values[titlePattern]',
-        value: values.patterns.title,
-        code: true,
-    }) }}
+        {{ forms.textField({
+            label: 'Title pattern'|t('p-seo'),
+            instructions: 'How page titles are written. {title} is the page’s title and {siteName} the site name.'|t('p-seo'),
+            headingSuffix: pk.info('Anything else in braces is read from the page, e.g. {section.name}. A title an editor types in the SEO field also goes through this pattern.'|t('p-seo')),
+            id: 'titlePattern',
+            name: 'values[titlePattern]',
+            value: values.patterns.title,
+            code: true,
+        }) }}
 
-    {{ forms.textField({
-        label: 'Description pattern'|t('p-seo'),
-        instructions: '`{description}` is the description the fallbacks found.'|t('p-seo'),
-        id: 'descriptionPattern',
-        name: 'values[descriptionPattern]',
-        value: values.patterns.description,
-        code: true,
-    }) }}
+        {{ forms.textField({
+            label: 'Description pattern'|t('p-seo'),
+            instructions: 'How page descriptions are written. {description} is the page’s description.'|t('p-seo'),
+            id: 'descriptionPattern',
+            name: 'values[descriptionPattern]',
+            value: values.patterns.description,
+            code: true,
+        }) }}
+    </div>
 
-    <hr>
-    <h2>{{ 'Organisation'|t('p-seo') }}</h2>
-    <p class="light">{{ 'Used for the Organization and WebSite nodes in each page’s JSON-LD.'|t('p-seo') }}</p>
+    <div id="organisation" class="hidden">
+        <p class="light">{{ 'Who publishes the site. Search engines show this alongside its pages.'|t('p-seo') }}</p>
 
-    {{ forms.textField({
-        label: 'Type'|t('p-seo'),
-        instructions: 'The schema.org type, e.g. `Organization`, `LocalBusiness` or `ProfessionalService`.'|t('p-seo'),
-        id: 'identityType',
-        name: 'values[identity][type]',
-        value: values.identity.type,
-    }) }}
+        {% embed '_includes/forms/field' with {
+            label: 'Type'|t('p-seo'),
+            instructions: 'What kind of organisation it is.'|t('p-seo'),
+            headingSuffix: pk.info('A schema.org type. Choose a kind of local business to add an address, phone, email and opening hours. Type to search, or type another schema.org type.'|t('p-seo')),
+            id: 'identityType',
+        } %}
+            {% block input %}
+                {% import '_pk/macros' as pk %}
+                {{ pk.select('values[identity][type]', organisationTypes, identity.type, {
+                    id: 'identityType',
+                    ariaLabel: 'Type'|t('p-seo'),
+                    custom: true,
+                }) }}
+            {% endblock %}
+        {% endembed %}
 
-    {{ forms.textField({
-        label: 'Name'|t('p-seo'),
-        instructions: 'Leave blank to use the site name.'|t('p-seo'),
-        id: 'identityName',
-        name: 'values[identity][name]',
-        value: values.identity.name,
-    }) }}
+        {{ forms.textField({
+            label: 'Name'|t('p-seo'),
+            instructions: 'Usually the site name. {siteName} is the site name, so “{siteName} Pty Ltd” adds to it.'|t('p-seo'),
+            id: 'identityName',
+            name: 'values[identity][name]',
+            value: identity.name,
+            placeholder: '{siteName}',
+        }) }}
 
-    {{ forms.elementSelectField({
-        label: 'Logo'|t('p-seo'),
-        id: 'identityLogo',
-        name: 'values[identity][logoId]',
-        elementType: 'craft\\elements\\Asset',
-        elements: logo ? [logo] : [],
-        limit: 1,
-        criteria: { kind: ['image'] },
-    }) }}
+        {{ forms.elementSelectField({
+            label: 'Logo'|t('p-seo'),
+            instructions: 'Search engines may show it beside the organisation’s name.'|t('p-seo'),
+            id: 'identityLogo',
+            name: 'values[identity][logoId]',
+            elementType: 'craft\\elements\\Asset',
+            elements: logo ? [logo] : [],
+            limit: 1,
+            criteria: { kind: ['image'] },
+        }) }}
 
-    {{ forms.textareaField({
-        label: 'Profiles elsewhere'|t('p-seo'),
-        instructions: 'One URL per line, e.g. the organisation’s Instagram or LinkedIn page.'|t('p-seo'),
-        id: 'identitySameAs',
-        name: 'values[identity][sameAs]',
-        value: values.identity.sameAs|join("\n"),
-        rows: 4,
-        code: true,
-    }) }}
+        <div class="p-seo-business" data-p-seo-business data-local-types="{{ localTypes|json_encode }}">
+            <hr>
+            <h2>{{ 'Business details'|t('p-seo') }}</h2>
+            <p class="light">{{ 'For local businesses. Search engines show them in local results and maps.'|t('p-seo') }}</p>
 
-    {{ forms.textField({
-        label: 'Site search URL'|t('p-seo'),
-        instructions: 'Your search page’s URL with `{search_term_string}` where the query goes, e.g. `https://example.com/search?q={search_term_string}`. Leave blank if the site has no search.'|t('p-seo'),
-        id: 'identitySearchUrl',
-        name: 'values[identity][searchUrl]',
-        value: values.identity.searchUrl,
-        code: true,
-    }) }}
+            {{ forms.textField({ label: 'Street address'|t('p-seo'), id: 'businessStreet', name: 'values[identity][business][address][street]', value: business.address.street }) }}
+            <div class="flex p-seo-pair">
+                {{ forms.textField({ label: 'Suburb or town'|t('p-seo'), id: 'businessLocality', name: 'values[identity][business][address][locality]', value: business.address.locality }) }}
+                {{ forms.textField({ label: 'State or region'|t('p-seo'), id: 'businessRegion', name: 'values[identity][business][address][region]', value: business.address.region }) }}
+            </div>
+            <div class="flex p-seo-pair">
+                {{ forms.textField({ label: 'Postcode'|t('p-seo'), id: 'businessPostcode', name: 'values[identity][business][address][postcode]', value: business.address.postcode }) }}
+                {{ forms.textField({ label: 'Country'|t('p-seo'), instructions: 'A country code such as AU, or its name.'|t('p-seo'), id: 'businessCountry', name: 'values[identity][business][address][country]', value: business.address.country }) }}
+            </div>
+            <div class="flex p-seo-pair">
+                {{ forms.textField({ label: 'Phone'|t('p-seo'), id: 'businessPhone', name: 'values[identity][business][phone]', value: business.phone, type: 'tel' }) }}
+                {{ forms.textField({ label: 'Email'|t('p-seo'), id: 'businessEmail', name: 'values[identity][business][email]', value: business.email, type: 'email' }) }}
+            </div>
+
+            {% embed '_includes/forms/field' with {
+                label: 'Opening hours'|t('p-seo'),
+                instructions: 'Add a row for each set of days with the same hours, in 24-hour time such as 09:00.'|t('p-seo'),
+                id: 'businessHours',
+            } %}
+                {% block input %}
+                    {% import '_pk/macros' as pk %}
+                    {{ pk.repeater('values[identity][business][hours]', [
+                        { name: 'days', label: 'Days'|t('p-seo'), type: 'select', required: true, options: form.dayOptions() },
+                        { name: 'opens', label: 'Opens'|t('p-seo'), required: true, placeholder: '09:00', pattern: '([01]?\\d|2[0-3]):[0-5]\\d', patternMessage: 'Use 24-hour time, such as 09:00'|t('p-seo') },
+                        { name: 'closes', label: 'Closes'|t('p-seo'), required: true, placeholder: '17:30', pattern: '([01]?\\d|2[0-3]):[0-5]\\d', patternMessage: 'Use 24-hour time, such as 17:30'|t('p-seo') },
+                    ], form.hourRows(), { addLabel: 'Add opening hours'|t('p-seo'), id: 'businessHours' }) }}
+                {% endblock %}
+            {% endembed %}
+        </div>
+
+        <div data-pk-advanced>
+            <hr>
+            {{ forms.textField({
+                label: 'Site search address'|t('p-seo'),
+                instructions: 'Leave blank if the site has no search.'|t('p-seo'),
+                headingSuffix: pk.info('Your search page’s address with {search_term_string} where the search words go, e.g. https://example.com/search?q={search_term_string}. Search engines can then offer a search box for the site.'|t('p-seo')),
+                id: 'identitySearchUrl',
+                name: 'values[identity][searchUrl]',
+                value: identity.presence.searchUrl,
+                code: true,
+            }) }}
+        </div>
+    </div>
+
+    <div id="profiles" class="hidden">
+        <p class="light">{{ 'The organisation’s pages on other sites. Search engines use them to connect the site with its profiles.'|t('p-seo') }}</p>
+
+        {% set mismatches = form.checks().mismatchNotes() %}
+        <div class="p-seo-notes" data-p-seo-profile-notes aria-live="polite">
+            {% for note in mismatches %}<p class="warning with-icon">{{ note }}</p>{% endfor %}
+        </div>
+
+        {{ pk.repeater('values[identity][profiles]', [
+            { name: 'type', label: 'Network'|t('p-seo'), type: 'select', required: true, options: form.networkOptions() },
+            { name: 'label', label: 'Label (for Other)'|t('p-seo'), placeholder: 'e.g. Houzz'|t('p-seo') },
+            { name: 'url', label: 'Address'|t('p-seo'), type: 'url', required: true, placeholder: 'https://' },
+        ], form.profileRows(), { addLabel: 'Add a profile'|t('p-seo'), id: 'profiles-repeater' }) }}
+
+        <script type="application/json" data-p-seo-network-hosts>{{ form.networkHosts()|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+    </div>
 {% endblock %}

@@ -1,5 +1,15 @@
 # Release Notes for Parallelogram SEO
 
+## Unreleased
+
+### Changed
+- Site values page in tabs (General, Organisation, Social profiles). The organisation type is a searchable picker grouped into organisations and local businesses, and its name is a pattern (`{siteName}` by default). Social profiles are rows with a network, recognised from the address, and a warning when the address is on another network; they still feed `sameAs`.
+- Local businesses can give an address, phone, email and opening hours, output in the Organization node.
+- Tracking page: **Add a tracker** with a guided, checked ID, trackers grouped into analytics, advertising and behaviour, more than one of the same tracker, IDs kept from pasted snippets, and a line on each saying what consent it waits for and where it's output. `Plugin::EVENT_REGISTER_TRACKER_TYPES` adds tracker types.
+- Consent: plain names for each consent type, presets, only the types the trackers use, and country rows with their own preset. Microsoft Advertising, Meta and TikTok use their own consent signals instead of waiting when ParallelogramJS isn't used.
+- **Load trackers with ParallelogramJS** moved to the plugin's settings, for every site, with the Advanced mode switch.
+- Root files: each file's status and an on/off switch per site, **Add a root file** for Android and Apple app links, site verification files and app-ads.txt (and, in Advanced mode, any path), and technical columns in Advanced mode only.
+
 ## 0.1.0 - Unreleased
 
 ### Added

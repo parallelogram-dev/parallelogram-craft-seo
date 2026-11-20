@@ -44,7 +44,7 @@ final readonly class SiteValues
     }
 
     /**
-     * @return array{siteName: string, defaultDescription: string, defaultImageId: int|null, titlePattern: string, descriptionPattern: string, identity: array{type: string, name: string, logoId: int|null, sameAs: list<string>, searchUrl: string}, tracking: array{ids: array<string, string>, useParallelogramJs: bool, consent: array{enabled: bool, states: array<string, string>, waitForUpdate: int, regions: list<array{regions: list<string>, states: array<string, string>}>}}}
+     * @return array{siteName: string, defaultDescription: string, defaultImageId: int|null, titlePattern: string, descriptionPattern: string, identity: array<string, mixed>, tracking: array<string, mixed>}
      */
     public function toArray(): array
     {

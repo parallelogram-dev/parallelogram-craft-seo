@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\test\Unit\tracking;
 
+use parallelogram\seo\tracking\BuiltInTrackers;
 use parallelogram\seo\tracking\ConsentGate;
+use parallelogram\seo\tracking\ConsentSignal;
 use parallelogram\seo\tracking\GoogleTagSnippet;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\SnippetTemplate;
 use parallelogram\seo\tracking\Tracker;
+use parallelogram\seo\tracking\TrackerInfo;
+use parallelogram\seo\tracking\TrackerRules;
+use parallelogram\seo\tracking\TrackerSnippets;
+use parallelogram\seo\tracking\TrackerType;
 use parallelogram\seo\tracking\VendorSnippets;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,6 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
+use function implode;
 use function str_contains;
 use function str_starts_with;
 use function substr_count;
@@ -24,11 +31,17 @@ use function substr_count;
  * @internal
  */
 #[CoversClass(ConsentGate::class)]
+#[UsesClass(BuiltInTrackers::class)]
+#[UsesClass(ConsentSignal::class)]
 #[UsesClass(GoogleTagSnippet::class)]
 #[UsesClass(Provider::class)]
 #[UsesClass(SnippetTemplate::class)]
 #[UsesClass(Tracker::class)]
+#[UsesClass(TrackerType::class)]
 #[UsesClass(VendorSnippets::class)]
+#[UsesClass(TrackerInfo::class)]
+#[UsesClass(TrackerRules::class)]
+#[UsesClass(TrackerSnippets::class)]
 #[Group('unit')]
 final class ConsentGateTest extends TestCase
 {
@@ -46,12 +59,12 @@ final class ConsentGateTest extends TestCase
     {
         static::assertSame(
             ConsentGate::hold('marketing', snippet: VendorSnippets::head([new Tracker(
-                Provider::MetaPixel,
-                '1234567890',
+                Provider::PinterestTag->type(),
+                '2612345678901',
             )], nonce: ''))
                 . "\n"
                 . ConsentGate::loader(''),
-            ConsentGate::head([new Tracker(Provider::MetaPixel, '1234567890')], nonce: ''),
+            ConsentGate::head([new Tracker(Provider::PinterestTag->type(), '2612345678901')], nonce: ''),
         );
     }
 
@@ -60,10 +73,10 @@ final class ConsentGateTest extends TestCase
     {
         $html = ConsentGate::head(
             [
-                new Tracker(Provider::Ga4, 'G-ABC123'),
-                new Tracker(Provider::Clarity, 'abcd1234ef'),
-                new Tracker(Provider::Hubspot, '1234567'),
-                new Tracker(Provider::Fathom, 'ABCDEFGH'),
+                new Tracker(Provider::Ga4->type(), 'G-ABC123'),
+                new Tracker(Provider::Clarity->type(), 'abcd1234ef'),
+                new Tracker(Provider::Hubspot->type(), '1234567'),
+                new Tracker(Provider::Fathom->type(), 'ABCDEFGH'),
             ],
             nonce: 'n1',
         );
@@ -89,8 +102,8 @@ final class ConsentGateTest extends TestCase
         static::assertSame(
             '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-ABCD12" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>',
             ConsentGate::body([
-                new Tracker(Provider::Gtm, 'GTM-ABCD12'),
-                new Tracker(Provider::LinkedinInsight, '1234567'),
+                new Tracker(Provider::Gtm->type(), 'GTM-ABCD12'),
+                new Tracker(Provider::LinkedinInsight->type(), '1234567'),
             ]),
         );
     }
@@ -99,8 +112,8 @@ final class ConsentGateTest extends TestCase
     public function leavesOutTheLoaderWhenNothingIsHeld(): void
     {
         static::assertSame(
-            VendorSnippets::head([new Tracker(Provider::Gtm, 'GTM-ABCD12')], nonce: ''),
-            ConsentGate::head([new Tracker(Provider::Gtm, 'GTM-ABCD12')], nonce: ''),
+            VendorSnippets::head([new Tracker(Provider::Gtm->type(), 'GTM-ABCD12')], nonce: ''),
+            ConsentGate::head([new Tracker(Provider::Gtm->type(), 'GTM-ABCD12')], nonce: ''),
         );
     }
 
@@ -117,6 +130,23 @@ final class ConsentGateTest extends TestCase
                 str_contains($loader, "g[m[t.getAttribute('data-p-seo-consent')]]!=='granted'"),
                 str_contains($loader, "t.hasAttribute('data-p-seo-active')"),
             ],
+        );
+    }
+
+    #[Test]
+    public function loadsSignalledVendorsAtOnceWithTheirConsentSignalAndOneListener(): void
+    {
+        $meta   = new Tracker(Provider::MetaPixel->type(), '1234567890');
+        $tiktok = new Tracker(Provider::TiktokPixel->type(), 'C4ABC123DEF456');
+
+        static::assertSame(
+            implode("\n", [
+                ConsentSignal::Meta->patch($meta->type->headSnippet($meta->id, nonce: 'n1')),
+                ConsentSignal::TikTok->patch($tiktok->type->headSnippet($tiktok->id, nonce: 'n1')),
+                ConsentSignal::Meta->patch($meta->type->headSnippet('9876543210', nonce: 'n1')),
+                ConsentSignal::listener([ConsentSignal::Meta, ConsentSignal::TikTok], nonce: 'n1'),
+            ]),
+            ConsentGate::head([$meta, $tiktok, new Tracker(Provider::MetaPixel->type(), '9876543210')], nonce: 'n1'),
         );
     }
 

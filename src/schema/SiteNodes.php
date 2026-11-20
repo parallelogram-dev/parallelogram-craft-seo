@@ -8,10 +8,11 @@ use function rtrim;
 
 /**
  * A site's Organization and WebSite nodes, at `{site}/#organization` and
- * `{site}/#website`. The organisation is named by its identity name or, when
- * that is blank, the site name; with neither, there is no Organization node
- * and nothing refers to one. The WebSite offers a SearchAction when the
- * identity's search URL says where the query goes.
+ * `{site}/#website`. The organisation is named by its identity's name
+ * pattern, with `{siteName}` filled in; when that leaves nothing, there is
+ * no Organization node and nothing refers to one. A local business also
+ * gets its address, phone, email and opening hours. The WebSite offers a
+ * SearchAction when the identity's search URL says where the query goes.
  *
  * @internal
  */
@@ -45,7 +46,8 @@ final readonly class SiteNodes
                     'name'   => $this->organizationName(),
                     'url'    => $this->site->url,
                     'logo'   => Nodes::image($this->site->logo),
-                    'sameAs' => $identity->sameAs,
+                    'sameAs' => $identity->sameAs(),
+                    ...($identity->isLocalBusiness() ? $identity->business->schema() : []),
                 ])
         );
     }
@@ -77,7 +79,7 @@ final readonly class SiteNodes
             'potentialAction' => $identity->hasSearch()
                 ? [
                     '@type'       => 'SearchAction',
-                    'target'      => ['@type' => 'EntryPoint', 'urlTemplate' => $identity->searchUrl],
+                    'target'      => ['@type' => 'EntryPoint', 'urlTemplate' => $identity->presence->searchUrl],
                     'query-input' => 'required name=search_term_string',
                 ]
                 : null,
@@ -86,8 +88,6 @@ final readonly class SiteNodes
 
     private function organizationName(): string
     {
-        $identity = $this->site->identity;
-
-        return '' === $identity->name ? $this->site->name : $identity->name;
+        return $this->site->identity->organizationName($this->site->name);
     }
 }
