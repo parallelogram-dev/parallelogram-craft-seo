@@ -24,9 +24,20 @@
   margin-top: -12px;
 }
 
+.p-seo-pair {
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
 .p-seo-pair > .field {
   flex: 1 1 0;
   min-width: 0;
+  margin: 0;
+}
+
+.p-seo-pair .select,
+.p-seo-pair .select select {
+  width: 100%;
 }
 
 .p-seo-notes:empty {

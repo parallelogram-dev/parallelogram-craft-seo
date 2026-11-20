@@ -121,18 +121,27 @@
             <h2>{{ 'Business details'|t('p-seo') }}</h2>
             <p class="light">{{ 'For local businesses. Search engines show them in local results and maps.'|t('p-seo') }}</p>
 
-            {{ forms.textField({ label: 'Street address'|t('p-seo'), id: 'businessStreet', name: 'values[identity][business][address][street]', value: business.address.street }) }}
+            {% set countries = craft.app.addresses.countryRepository.getList(craft.app.language) %}
+            {% set countryOptions = [{ label: 'Choose a country'|t('p-seo'), value: '' }] %}
+            {% if business.address.country and business.address.country not in countries|keys %}
+                {% set countryOptions = countryOptions|merge([{ label: business.address.country, value: business.address.country }]) %}
+            {% endif %}
+            {% for code, countryName in countries %}
+                {% set countryOptions = countryOptions|merge([{ label: countryName, value: code }]) %}
+            {% endfor %}
+
+            {{ forms.textField({ label: 'Street address'|t('p-seo'), id: 'businessStreet', name: 'values[identity][business][address][street]', value: business.address.street, placeholder: '12 Smith Street'|t('p-seo') }) }}
             <div class="flex p-seo-pair">
-                {{ forms.textField({ label: 'Suburb or town'|t('p-seo'), id: 'businessLocality', name: 'values[identity][business][address][locality]', value: business.address.locality }) }}
-                {{ forms.textField({ label: 'State or region'|t('p-seo'), id: 'businessRegion', name: 'values[identity][business][address][region]', value: business.address.region }) }}
+                {{ forms.textField({ label: 'Suburb or town'|t('p-seo'), id: 'businessLocality', name: 'values[identity][business][address][locality]', value: business.address.locality, placeholder: 'Richmond'|t('p-seo') }) }}
+                {{ forms.textField({ label: 'State or region'|t('p-seo'), id: 'businessRegion', name: 'values[identity][business][address][region]', value: business.address.region, placeholder: 'VIC'|t('p-seo') }) }}
             </div>
             <div class="flex p-seo-pair">
-                {{ forms.textField({ label: 'Postcode'|t('p-seo'), id: 'businessPostcode', name: 'values[identity][business][address][postcode]', value: business.address.postcode }) }}
-                {{ forms.textField({ label: 'Country'|t('p-seo'), instructions: 'A country code such as AU, or its name.'|t('p-seo'), id: 'businessCountry', name: 'values[identity][business][address][country]', value: business.address.country }) }}
+                {{ forms.textField({ label: 'Postcode'|t('p-seo'), id: 'businessPostcode', name: 'values[identity][business][address][postcode]', value: business.address.postcode, placeholder: '3121'|t('p-seo') }) }}
+                {{ forms.selectField({ label: 'Country'|t('p-seo'), id: 'businessCountry', name: 'values[identity][business][address][country]', value: business.address.country, options: countryOptions }) }}
             </div>
             <div class="flex p-seo-pair">
-                {{ forms.textField({ label: 'Phone'|t('p-seo'), id: 'businessPhone', name: 'values[identity][business][phone]', value: business.phone, type: 'tel' }) }}
-                {{ forms.textField({ label: 'Email'|t('p-seo'), id: 'businessEmail', name: 'values[identity][business][email]', value: business.email, type: 'email' }) }}
+                {{ forms.textField({ label: 'Phone'|t('p-seo'), id: 'businessPhone', name: 'values[identity][business][phone]', value: business.phone, type: 'tel', placeholder: '+61 3 9000 0000'|t('p-seo') }) }}
+                {{ forms.textField({ label: 'Email'|t('p-seo'), id: 'businessEmail', name: 'values[identity][business][email]', value: business.email, type: 'email', placeholder: 'hello@example.com'|t('p-seo') }) }}
             </div>
 
             {% embed '_includes/forms/field' with {

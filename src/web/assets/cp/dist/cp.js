@@ -63,6 +63,27 @@ function initValues() {
     }
   });
 
+  const syncLabels = () => {
+    let anyOther = false;
+
+    for (const row of repeater.querySelectorAll('.pk-repeater__row')) {
+      const select = row.querySelector('select');
+      const label = row.querySelector('input[type="text"]')?.closest('.pk-repeater__cell');
+      if (!select || !label) continue;
+
+      const other = select.value === 'other';
+      anyOther ||= other;
+      label.style.visibility = other ? '' : 'hidden';
+    }
+
+    const heading = repeater.querySelectorAll('.pk-repeater__head .pk-repeater__label')[1];
+    if (heading) heading.style.visibility = anyOther ? '' : 'hidden';
+  };
+
+  repeater.addEventListener('change', syncLabels);
+  new MutationObserver(syncLabels).observe(repeater, { childList: true, subtree: true });
+  syncLabels();
+
   const notes = document.querySelector('[data-p-seo-profile-notes]');
   repeater.addEventListener('pk-repeater:change', event => {
     if (!notes) return;
