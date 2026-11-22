@@ -69,7 +69,7 @@ final class RootFileConfigControllerTest extends TestCase
                 RootFileServices::config()->all()->byHandle('assetlinks')?->path,
                 RootFileServices::config()->all()->byHandle('assetlinks')?->contentType,
                 (new DbRootFileBodies())->find(1, handle: 'assetlinks'),
-                str_contains($location, 'root-files/default/assetlinks?starter=android'),
+                str_contains($location, 'crawler-files/default/assetlinks?starter=android'),
             ],
         );
     }

@@ -263,20 +263,6 @@ final class TargetFieldsTest extends TestCase
         );
     }
 
-    /**
-     * @throws Throwable
-     */
-    #[Test]
-    public function namesAnIndexPageChosenByUid(): void
-    {
-        $page = $this->makePage();
-
-        static::assertSame(
-            ['uid' => (string) $page->uid, 'id' => (int) $page->id, 'title' => (string) $page, 'type' => Entry::class],
-            ProfileForms::indexElement((string) $page->uid),
-        );
-    }
-
     #[Test]
     #[DataProvider('providePlainNames')]
     public function namesATargetWithoutItsKind(string $uid, string $name): void
@@ -284,12 +270,6 @@ final class TargetFieldsTest extends TestCase
         $targets = new ProfileTargets([], [], [], [['name' => 'Shirts', 'uid' => self::PRODUCT_TYPE]]);
 
         static::assertSame($name, $targets->plainName(new ProfileKey(ProfileTarget::ProductType, $uid)));
-    }
-
-    #[Test]
-    public function namesNoIndexPageForAnAddress(): void
-    {
-        static::assertNull(ProfileForms::indexElement('shop'));
     }
 
     #[Test]

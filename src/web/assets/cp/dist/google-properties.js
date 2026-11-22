@@ -71,11 +71,38 @@ export function missingRequired(google, mapped) {
   if (!google) return [];
 
   const has = path => AUTOMATIC.includes(path) || mapped.some(each => each === path || each.startsWith(`${path}.`));
-  const missing = google.required.filter(path => !has(path));
+  const missing = google.required.filter(path => !has(path)).map(plainProperty);
 
   for (const group of google.oneOf) {
-    if (!group.some(has)) missing.push(group.join(' or '));
+    if (!group.some(has)) missing.push(group.map(plainProperty).join(' or '));
   }
 
   return missing;
+}
+
+/* Plain names for the properties Google asks for most, where the schema.org name alone says little */
+const PLAIN = {
+  offers: 'price and availability',
+  aggregateRating: 'average rating',
+  review: 'a review',
+  datePublished: 'publish date',
+  dateModified: 'last updated date',
+  startDate: 'start date',
+  endDate: 'end date',
+  priceRange: 'price range',
+  telephone: 'phone number',
+  sameAs: 'profiles elsewhere',
+};
+
+/**
+ * A schema.org property name in plain words: aggregateRating becomes "average rating", and any
+ * other camelCase name is split into lower-case words ("openingHours" → "opening hours"). A dotted
+ * path keeps only its last part.
+ *
+ * @param {string} name
+ * @returns {string}
+ */
+export function plainProperty(name) {
+  const last = String(name).split('.').pop() ?? '';
+  return PLAIN[last] ?? last.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
 }

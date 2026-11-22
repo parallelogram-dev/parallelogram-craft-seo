@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTOMATIC, googleFor, missingRequired } from '../../src/web/assets/cp/dist/google-properties.js';
+import { AUTOMATIC, googleFor, missingRequired, plainProperty } from '../../src/web/assets/cp/dist/google-properties.js';
 import { ancestors, compactVocabulary, family, isDataType, objectType, propertiesFor, shortComment } from '../../src/web/assets/cp/dist/schema-vocabulary.js';
 import { recommendedPaths, rowsWithPaths } from '../../src/web/assets/cp/dist/property-rows.js';
 
@@ -31,6 +31,14 @@ describe('schema.org vocabulary', () => {
     assert.equal(shortComment('x'.repeat(200)).length, 158);
   });
 
+  it('does not cut a sentence at an abbreviation', () => {
+    assert.equal(
+      shortComment('A single product (e.g. a laptop with a serial number). More text.'),
+      'A single product (e.g. a laptop with a serial number).',
+    );
+    assert.equal(shortComment('Shows hours, i.e. when it is open. Then more.'), 'Shows hours, i.e. when it is open.');
+  });
+
   it('finds ancestors, families and the properties that apply', () => {
     assert.deepEqual(ancestors(vocabulary, 'Product'), ['Product', 'Thing']);
     assert.equal(family(vocabulary, 'Product'), 'Products');
@@ -56,11 +64,17 @@ describe('Google’s properties', () => {
 
   it('lists required properties not mapped yet, counting nested ones and automatic ones', () => {
     const event = googleFor(['Event']);
-    assert.deepEqual(missingRequired(event, ['location.name']), ['startDate']);
+    assert.deepEqual(missingRequired(event, ['location.name']), ['start date']);
     const product = googleFor(['Product']);
-    assert.deepEqual(missingRequired(product, []), ['offers or aggregateRating or review']);
+    assert.deepEqual(missingRequired(product, []), ['price and availability or average rating or a review']);
     assert.deepEqual(missingRequired(product, ['offers.price']), []);
     assert.deepEqual(missingRequired(null, []), []);
+  });
+
+  it('names properties in plain words', () => {
+    assert.equal(plainProperty('aggregateRating'), 'average rating');
+    assert.equal(plainProperty('openingHours'), 'opening hours');
+    assert.equal(plainProperty('offers.priceCurrency'), 'price currency');
   });
 
   it('adds Google’s recommended properties as empty rows, nested and without duplicates', () => {

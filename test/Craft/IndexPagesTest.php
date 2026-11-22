@@ -65,6 +65,26 @@ final class IndexPagesTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function findsTheIndexPageByLinkReferenceOrAddress(): void
+    {
+        $projects = $this->page('Projects', uri: 'projects');
+        $crumb    = new Crumb((string) $projects->title, UrlHelper::siteUrl('projects', siteId: self::siteId()));
+
+        static::assertEquals(
+            [$crumb, $crumb, $crumb, $crumb],
+            [
+                Crumbs::index('{entry:' . (string) $projects->uid . ':url}', self::siteId()),
+                Crumbs::index('{entry:' . (int) $projects->id . '@' . self::siteId() . ':url}', self::siteId()),
+                Crumbs::index('/projects', self::siteId()),
+                Crumbs::index('https://example.com/projects/', self::siteId()),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function findsTheIndexPageByUidOrUri(): void
     {
         $projects = $this->page('Projects', uri: 'projects');

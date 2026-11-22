@@ -99,9 +99,9 @@ final class Plugin extends BasePlugin
         $event->rules['p-seo/profiles']                                     = 'p-seo/profiles/index';
         $event->rules['p-seo/profiles/new']                                 = 'p-seo/profiles/edit';
         $event->rules['p-seo/profiles/<uid:{uid}>']                         = 'p-seo/profiles/edit';
-        $event->rules['p-seo/root-files']                                   = 'p-seo/root-file-pages/index';
-        $event->rules['p-seo/root-files/<site:{handle}>']                   = 'p-seo/root-file-pages/index';
-        $event->rules['p-seo/root-files/<site:{handle}>/<handle:{handle}>'] = 'p-seo/root-file-pages/edit';
+        $event->rules['p-seo/crawler-files']                                   = 'p-seo/root-file-pages/index';
+        $event->rules['p-seo/crawler-files/<site:{handle}>']                   = 'p-seo/root-file-pages/index';
+        $event->rules['p-seo/crawler-files/<site:{handle}>/<handle:{handle}>'] = 'p-seo/root-file-pages/edit';
     }
 
     public static function registerPermissions(RegisterUserPermissionsEvent $event): void
@@ -111,7 +111,7 @@ final class Plugin extends BasePlugin
             'permissions' => [
                 self::PERMISSION_EDIT_VALUES     => ['label' => 'Edit SEO values'],
                 self::PERMISSION_EDIT_ROOT_FILES => [
-                    'label' => 'Edit site-root files (robots.txt, llms.txt and so on)',
+                    'label' => 'Edit site crawler files (robots.txt, llms.txt and so on)',
                 ],
                 self::PERMISSION_EDIT_TRACKING   => ['label' => 'Edit tracking and consent defaults'],
             ],
@@ -147,7 +147,7 @@ final class Plugin extends BasePlugin
         }
 
         if ($user->checkPermission(self::PERMISSION_EDIT_ROOT_FILES)) {
-            $subnav['rootFiles'] = ['label' => 'Root files', 'url' => 'p-seo/root-files'];
+            $subnav['crawlerFiles'] = ['label' => 'Site crawler files', 'url' => 'p-seo/crawler-files'];
         }
 
         if ($user->getIsAdmin()) {

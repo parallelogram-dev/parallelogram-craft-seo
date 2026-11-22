@@ -7,7 +7,6 @@ namespace parallelogram\seo\craft;
 use Craft;
 use craft\base\ElementInterface;
 use craft\errors\SiteNotFoundException;
-use craft\helpers\StringHelper;
 use craft\web\Request;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
@@ -20,6 +19,7 @@ use parallelogram\seo\support\Read;
 
 use function array_values;
 use function class_exists;
+use function is_array;
 use function is_subclass_of;
 
 use const SORT_DESC;
@@ -40,43 +40,13 @@ final class ProfileForms
     }
 
     /**
-     * The editor's view of the index page: an element (entry or category) by
-     * its UID. Null for a plain page address or nothing.
-     *
-     * @return array{uid: string, id: int, title: string, type: string}|null
-     */
-    public static function indexElement(string $reference): ?array
-    {
-        $element = StringHelper::isUUID($reference) ? Craft::$app->getElements()->getElementByUid($reference) : null;
-
-        return (
-            $element instanceof ElementInterface
-                ? [
-                    'uid'   => $reference,
-                    'id'    => (int) $element->id,
-                    'title' => (string) $element,
-                    'type'  => $element::class,
-                ] : null
-        );
-    }
-
-    /**
-     * The index page the editor chose: an entry or category picked with
-     * Craft's chooser (stored by UID), or, failing that, the page address
-     * typed in Advanced mode.
+     * The index page the editor chose with its Link field
+     * ({@see IndexPageLinks}). A plain string, as older forms and the console
+     * post, is kept as it is.
      */
     public static function indexPageFrom(Request $request): string
     {
-        foreach (['indexEntry', 'indexCategory'] as $param) {
-            $id      = Read::strings($request->getBodyParam($param))[0] ?? '';
-            $element = '' === $id ? null : Craft::$app->getElements()->getElementById((int) $id);
-
-            if ($element instanceof ElementInterface) {
-                return (string) $element->uid;
-            }
-        }
-
-        return Read::string($request->getBodyParam('indexPage'));
+        return self::indexPage($request->getBodyParam(IndexPageLinks::HANDLE));
     }
 
     /**
@@ -178,6 +148,14 @@ final class ProfileForms
             array_values(Craft::$app->getCategories()->getAllGroups()),
             self::fields()->productTypes(),
         );
+    }
+
+    /**
+     * The Link field's posted array, or a plain string kept as it is.
+     */
+    private static function indexPage(mixed $posted): string
+    {
+        return is_array($posted) ? IndexPageLinks::fromPost($posted) : Read::string($posted);
     }
 
     /**

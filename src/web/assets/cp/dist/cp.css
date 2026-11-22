@@ -543,3 +543,45 @@
   padding-left: 12px;
   border-left: 1px dashed var(--gray-200, #dfe5ec);
 }
+
+/* Crawler file help on the edit page */
+.p-seo-file-help {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--medium-border-radius, 6px);
+  background: var(--blue-050, #eef6fd);
+}
+
+.p-seo-file-help__summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+.p-seo-file-help__details {
+  margin-top: 6px;
+}
+
+.p-seo-file-help__details > summary {
+  color: var(--link-color, var(--blue-600));
+  cursor: pointer;
+}
+
+.p-seo-file-help__details ul {
+  margin: 8px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.p-seo-file-help__details li + li {
+  margin-top: 4px;
+}
+
+.p-seo-file-help__example {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--white, #fff);
+  font-size: 12px;
+  white-space: pre;
+}

@@ -30,7 +30,8 @@ const ids = value => list(value).map(item => name(item?.['@id'])).filter(Boolean
 const text = value => (typeof value === 'object' && value !== null ? String(value['@value'] ?? '') : String(value ?? ''));
 
 /**
- * A comment as one short plain sentence: links and markup removed, cut at the first full stop or 160 characters.
+ * A comment as one short plain sentence: links and markup removed, cut at the first full stop (not
+ * one ending an abbreviation such as "e.g.") or 160 characters.
  *
  * @param {unknown} comment
  * @returns {string}
@@ -43,7 +44,7 @@ export function shortComment(comment) {
     .replace(/\\n/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const sentence = plain.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? plain;
+  const sentence = plain.match(/^.+?(?<!\b(?:e\.g|i\.e|etc|vs|cf|incl|approx|Mr|Mrs|Ms|Dr|St|No))[.!?](?=\s|$)/)?.[0] ?? plain;
   return sentence.length > 160 ? `${sentence.slice(0, 157).trimEnd()}…` : sentence;
 }
 

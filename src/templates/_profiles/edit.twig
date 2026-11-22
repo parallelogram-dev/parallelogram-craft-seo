@@ -136,53 +136,25 @@
 
     <div id="listing" class="hidden">
         {% if not target.single %}
-            <div class="field">
+            <div class="field" data-p-seo-index-page>
                 <div class="heading">
                     <label>{{ 'Index page'|t('p-seo') }}</label>
-                    {{ pk.info('The listing page shown between Home and these pages in breadcrumbs, e.g. Home › Projects › Church House. Its title and address come from the page itself.'|t('p-seo')) }}
+                    {{ pk.info('The listing page shown between Home and these pages in breadcrumbs, e.g. Home › Projects › Church House. Pick an entry or category, or enter the address of a page an entry or category lives at. Its title and address come from the page itself.'|t('p-seo')) }}
                 </div>
-                <div class="p-seo-pair flex">
-                    {{ forms.elementSelectField({
-                        label: 'An entry'|t('p-seo'),
-                        id: 'indexEntry',
-                        name: 'indexEntry',
-                        elementType: 'craft\\elements\\Entry',
-                        elements: index and index.type == 'craft\\elements\\Entry' ? [craft.entries.id(index.id).status(null).one()] : [],
-                        limit: 1,
-                    }) }}
-                    {{ forms.elementSelectField({
-                        label: 'Or a category'|t('p-seo'),
-                        id: 'indexCategory',
-                        name: 'indexCategory',
-                        elementType: 'craft\\elements\\Category',
-                        elements: index and index.type == 'craft\\elements\\Category' ? [craft.categories.id(index.id).status(null).one()] : [],
-                        limit: 1,
-                    }) }}
-                </div>
-                <div data-pk-advanced>
-                    {{ forms.textField({
-                        label: 'Or a page address'|t('p-seo'),
-                        instructions: 'For a listing page that isn’t an entry or category, such as one made by a route.'|t('p-seo'),
-                        id: 'indexPage',
-                        name: 'indexPage',
-                        value: listing and not index ? listing.indexPage : '',
-                        placeholder: 'shop',
-                        code: true,
-                    }) }}
-                </div>
+                <div class="input">{{ indexInput|raw }}</div>
             </div>
             <hr>
         {% endif %}
 
-        {% set inheritLabel = target.type == 'Section' ? 'Same as the entry type'|t('p-seo') : 'Included (the default)'|t('p-seo') %}
+        {% set inheritLabel = target.type == 'Section' ? 'Same as the entry type'|t('p-seo') : 'Yes (the default)'|t('p-seo') %}
         {{ forms.selectField({
-            label: 'In the sitemap'|t('p-seo'),
+            label: 'Include in sitemap'|t('p-seo'),
             id: 'sitemap-include',
             name: 'sitemap[include]',
             options: [
                 { label: inheritLabel, value: '' },
-                { label: 'Include'|t('p-seo'), value: '1' },
-                { label: 'Leave out'|t('p-seo'), value: '0' },
+                { label: 'Yes'|t('p-seo'), value: '1' },
+                { label: 'No'|t('p-seo'), value: '0' },
             ],
             value: sitemap and sitemap.include is not null ? (sitemap.include ? '1' : '0') : '',
         }) }}

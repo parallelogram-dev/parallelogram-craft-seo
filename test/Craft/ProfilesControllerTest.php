@@ -122,7 +122,10 @@ final class ProfilesControllerTest extends TestCase
 
         static::assertSame(
             [true, true],
-            [str_contains($index, '>Pages</a>'), str_contains($index, '<span class="p-seo-pill">Section</span>')],
+            [
+                str_contains($index, '>Pages</a>'),
+                str_contains($index, '<span class="p-seo-pill p-seo-pill--cell">Section</span>'),
+            ],
         );
     }
 
@@ -287,18 +290,20 @@ final class ProfilesControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
-    public function savesTheIndexPagePickedWithCraftsChooser(): void
+    public function savesTheIndexPagePickedInTheLinkField(): void
     {
         $page = $this->makePage('Projects');
 
         $this->post('p-seo/profiles/save', [
-            'id'         => self::UID,
-            'target'     => 'section:' . self::pagesSectionUid(),
-            'indexEntry' => [(string) $page->id],
-            'indexPage'  => 'ignored',
+            'id'        => self::UID,
+            'target'    => 'section:' . self::pagesSectionUid(),
+            'indexPage' => ['type' => 'entry', 'entry' => ['value' => '{entry:' . (int) $page->id . ':url}']],
         ]);
 
-        static::assertSame($page->uid, Services::profiles()->all()->byUid(self::UID)?->listing->indexPage);
+        static::assertSame(
+            '{entry:' . (string) $page->uid . ':url}',
+            Services::profiles()->all()->byUid(self::UID)?->listing->indexPage,
+        );
     }
 
     /**
@@ -317,7 +322,7 @@ final class ProfilesControllerTest extends TestCase
         static::assertSame(
             [true, true, true, true],
             [
-                str_contains($edit, 'value="projects"'),
+                str_contains($edit, 'value="/projects"'),
                 str_contains($edit, 'value="0.4"'),
                 str_contains($edit, '<option value="1" selected>'),
                 str_contains($edit, '<option value="daily" selected>'),

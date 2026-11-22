@@ -41,6 +41,21 @@ final class SchemaVocabularyTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, list{string, string}>
+     */
+    public static function providePlainNames(): array
+    {
+        return [
+            'one word'         => ['Place', 'Place'],
+            'two words'        => ['AboutPage', 'About page'],
+            'three words'      => ['ProfessionalService', 'Professional service'],
+            'leading acronym'  => ['3DModel', '3D model'],
+            'trailing acronym' => ['MusicVideoObject', 'Music video object'],
+            'acronym mid-name' => ['TVSeries', 'TV series'],
+        ];
+    }
+
     private static function vocabulary(): SchemaVocabulary
     {
         return SchemaVocabulary::fromFile(dirname(__DIR__, levels: 2) . '/TestAsset/Fixture/schemaorg-mini.json');
@@ -52,6 +67,13 @@ final class SchemaVocabularyTest extends TestCase
         $vocabulary = SchemaVocabulary::fromFile(__DIR__ . '/missing.json');
 
         static::assertSame(['', []], [$vocabulary->version, $vocabulary->types]);
+    }
+
+    #[Test]
+    #[DataProvider('providePlainNames')]
+    public function labelsTypesInPlainWords(string $name, string $plain): void
+    {
+        static::assertSame($plain, SchemaTypeOptions::plain($name));
     }
 
     #[Test]
@@ -83,7 +105,7 @@ final class SchemaVocabularyTest extends TestCase
             ],
             array_map(
                 /**
-                 * @param array{label: string, value: string, group: string, description: string} $option
+                 * @param array{label: string, secondary: string, value: string, group: string, description: string} $option
                  *
                  * @return list{string, string}
                  */
@@ -112,5 +134,13 @@ final class SchemaVocabularyTest extends TestCase
                 array_column(SchemaTypeOptions::of($vocabulary), 'description', 'value')['Architect'] ?? null,
             ],
         );
+    }
+
+    #[Test]
+    public function showsTheSchemaNameBesideThePlainLabel(): void
+    {
+        $option = array_column(SchemaTypeOptions::of(self::vocabulary()), null, 'value')['AboutPage'] ?? [];
+
+        static::assertSame(['About page', 'AboutPage'], [$option['label'] ?? null, $option['secondary'] ?? null]);
     }
 }

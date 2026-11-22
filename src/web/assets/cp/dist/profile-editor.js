@@ -22,7 +22,7 @@ import {
   rowsToProperties,
   splitChain,
 } from './profile-model.js';
-import { AUTOMATIC, googleFor, missingRequired } from './google-properties.js';
+import { AUTOMATIC, googleFor, missingRequired, plainProperty } from './google-properties.js';
 import { ancestors, objectType, propertiesFor } from './schema-vocabulary.js';
 import { recommendedPaths, rowsWithPaths } from './property-rows.js';
 
@@ -305,7 +305,9 @@ function propertyPicker(choices, value) {
     const optgroup = document.createElement('optgroup');
     optgroup.label = group;
     for (const choice of members) {
-      const opt = option(choice.name, choice.label);
+      const plain = plainProperty(choice.name);
+      const opt = option(choice.name, plain.charAt(0).toUpperCase() + plain.slice(1));
+      opt.dataset.secondary = choice.name;
       if (choice.comment) opt.dataset.description = choice.comment;
       if (choice.name === value) opt.selected = true;
       optgroup.append(opt);
@@ -467,7 +469,7 @@ function initSchema(config, changed) {
     }
     google.append(intro);
     if (missing.length) {
-      google.append(el('p', 'warning with-icon', t('Google needs: {list}.', { list: missing.join(', ') })));
+      google.append(el('p', 'warning with-icon', t('Google needs {list}.', { list: missing.join(', and ') })));
     }
   }
 

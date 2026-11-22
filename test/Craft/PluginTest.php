@@ -57,9 +57,9 @@ final class PluginTest extends TestCase
                 'p-seo/profiles'                                     => 'p-seo/profiles/index',
                 'p-seo/profiles/new'                                 => 'p-seo/profiles/edit',
                 'p-seo/profiles/<uid:{uid}>'                         => 'p-seo/profiles/edit',
-                'p-seo/root-files'                                   => 'p-seo/root-file-pages/index',
-                'p-seo/root-files/<site:{handle}>'                   => 'p-seo/root-file-pages/index',
-                'p-seo/root-files/<site:{handle}>/<handle:{handle}>' => 'p-seo/root-file-pages/edit',
+                'p-seo/crawler-files'                                   => 'p-seo/root-file-pages/index',
+                'p-seo/crawler-files/<site:{handle}>'                   => 'p-seo/root-file-pages/index',
+                'p-seo/crawler-files/<site:{handle}>/<handle:{handle}>' => 'p-seo/root-file-pages/edit',
             ],
             $event->rules,
         );
@@ -157,7 +157,7 @@ final class PluginTest extends TestCase
         $this->setUpCpRequest();
         $admin = $this->plugin()->getCpNavItem();
 
-        static::assertSame([[], ['values', 'tracking', 'rootFiles', 'profiles']], [
+        static::assertSame([[], ['values', 'tracking', 'crawlerFiles', 'profiles']], [
             $guest['subnav'] ?? null,
             array_keys(Read::array($admin['subnav'] ?? null)),
         ]);
