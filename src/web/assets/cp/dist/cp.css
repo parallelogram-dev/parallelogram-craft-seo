@@ -220,6 +220,53 @@
   font-size: 12px;
 }
 
+.p-seo-pill--cell {
+  margin-left: 0;
+}
+
+/* Craft's .btn sets display, which would otherwise override the hidden attribute */
+.btn[hidden][data-p-seo-add-recommended],
+.p-seo-profile .btn[hidden] {
+  display: none;
+}
+
+.p-seo-sort {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.p-seo-sort::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  opacity: 0.35;
+}
+
+[aria-sort='ascending'] > .p-seo-sort::after {
+  margin-top: -4px;
+  border-bottom-color: currentColor;
+  opacity: 1;
+}
+
+[aria-sort='descending'] > .p-seo-sort::after {
+  margin-top: 4px;
+  border-top-color: currentColor;
+  opacity: 1;
+}
+
+[aria-sort='none'] > .p-seo-sort::after {
+  border-top-color: currentColor;
+  margin-top: 4px;
+}
+
 #page-title:has(.p-seo-pill--title) {
   display: flex;
   align-items: center;

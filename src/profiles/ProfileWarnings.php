@@ -17,33 +17,31 @@ final class ProfileWarnings
     /**
      * @param array{image: bool, description: bool} $defaults Whether the site has a default image and description.
      *
-     * @return list<string> Plain sentences, e.g. "Default image not set".
+     * @return list<string> Short labels, e.g. "No image set".
      */
     public static function for(Profile $profile, array $defaults): array
     {
         $warnings = [];
 
         if (self::endsAtDefault($profile->chains->image) && ! $defaults['image']) {
-            $warnings[] = 'Default image not set';
+            $warnings[] = 'No image set';
         }
 
         if (self::endsAtDefault($profile->chains->description) && ! $defaults['description']) {
-            $warnings[] = 'Default description not set';
+            $warnings[] = 'No description set';
         }
 
         return $warnings;
     }
 
     /**
-     * How the profile lists its pages in the sitemap, in words.
+     * Whether the profile's pages are in the sitemap, in a word. Pages are
+     * listed unless a profile leaves them out, so a profile that sets nothing
+     * is included.
      */
     public static function sitemap(Profile $profile): string
     {
-        return match ($profile->listing->sitemap->include) {
-            true    => 'Listed',
-            false   => 'Left out',
-            default => 'Same as the entry type',
-        };
+        return false === $profile->listing->sitemap->include ? 'Omitted' : 'Included';
     }
 
     private static function endsAtDefault(Chain $chain): bool

@@ -90,7 +90,8 @@
             </div>
             {{ hiddenInput('elementId', sample ? sample.id : '', { 'data-p-seo-sample-id': true }) }}
             <p class="light p-seo-sample__name" data-p-seo-sample-name>{{ sample ? sample.title : 'No pages to sample yet.'|t('p-seo') }}</p>
-            <div class="p-seo-sample__card" data-p-seo-sample-card {% if not sample %}hidden{% endif %}>
+            {% if sample %}<p class="light p-seo-sample__loading" data-p-seo-sample-loading>{{ 'Working it out…'|t('p-seo') }}</p>{% endif %}
+            <div class="p-seo-sample__card" data-p-seo-sample-card hidden>
                 <div class="p-seo-sample__image" data-p-seo-sample-image>{{ pk.icon('image') }}</div>
                 <div class="p-seo-sample__text">
                     <div class="p-seo-sample__title" data-p-seo-sample-title></div>

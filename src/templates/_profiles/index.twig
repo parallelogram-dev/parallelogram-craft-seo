@@ -29,25 +29,27 @@
             </p>
         </div>
     {% else %}
-        <table class="data fullwidth p-seo-profiles">
+        {% set sortedRows = rows|sort((a, b) => [a.type|t('p-seo'), a.name] <=> [b.type|t('p-seo'), b.name]) %}
+        <table class="data fullwidth p-seo-profiles" data-p-seo-sortable>
             <thead>
                 <tr>
-                    <th scope="col">{{ 'Applies to'|t('p-seo') }}</th>
+                    <th scope="col" aria-sort="ascending" data-sort-key="type"><button type="button" class="p-seo-sort">{{ 'Type'|t('p-seo') }}</button></th>
+                    <th scope="col" aria-sort="none" data-sort-key="name"><button type="button" class="p-seo-sort">{{ 'Name'|t('p-seo') }}</button></th>
                     <th scope="col">{{ 'Structured data'|t('p-seo') }}</th>
                     <th scope="col">{{ 'Sitemap'|t('p-seo') }}</th>
                     <th scope="col"><span class="visually-hidden">{{ 'Warnings'|t('p-seo') }}</span></th>
                 </tr>
             </thead>
             <tbody>
-                {% for row in rows %}
-                    <tr>
+                {% for row in sortedRows %}
+                    <tr data-sort-type="{{ row.type|t('p-seo') }}" data-sort-name="{{ row.name }}">
+                        <td><span class="p-seo-pill p-seo-pill--cell">{{ row.type|t('p-seo') }}</span></td>
                         <th scope="row">
                             {% if readOnly %}
                                 {{ row.name }}
                             {% else %}
                                 <a href="{{ cpUrl('p-seo/profiles/' ~ row.profile.uid) }}">{{ row.name }}</a>
                             {% endif %}
-                            <span class="p-seo-pill">{{ row.type|t('p-seo') }}</span>
                         </th>
                         <td>{{ row.schema ?: 'Web page'|t('p-seo') }}</td>
                         <td>{{ row.sitemap|t('p-seo') }}</td>

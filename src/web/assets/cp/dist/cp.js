@@ -297,8 +297,39 @@ function initRootFiles() {
   });
 }
 
+/* Sortable tables: header buttons sort rows by their data-sort-* values; the other column breaks ties */
+
+function initSortableTables() {
+  for (const table of document.querySelectorAll('table[data-p-seo-sortable]')) {
+    const headers = [...table.querySelectorAll('th[data-sort-key]')];
+    const body = table.tBodies[0];
+    if (!body) continue;
+
+    for (const header of headers) {
+      header.querySelector('button')?.addEventListener('click', () => {
+        const key = header.dataset.sortKey;
+        const ascending = header.getAttribute('aria-sort') !== 'ascending';
+        const others = headers.map(other => other.dataset.sortKey).filter(other => other !== key);
+        const value = (row, name) => (row.dataset[`sort${name[0].toUpperCase()}${name.slice(1)}`] ?? '').toLocaleLowerCase();
+
+        const rows = [...body.rows].sort((a, b) => {
+          for (const name of [key, ...others]) {
+            const order = value(a, name).localeCompare(value(b, name));
+            if (order !== 0) return name === key && !ascending ? -order : order;
+          }
+          return 0;
+        });
+
+        body.append(...rows);
+        for (const other of headers) other.setAttribute('aria-sort', other === header ? (ascending ? 'ascending' : 'descending') : 'none');
+      });
+    }
+  }
+}
+
 initValues();
 initTracking();
 initRootFiles();
 initNewProfile();
 initProfileEditor();
+initSortableTables();

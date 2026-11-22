@@ -39,9 +39,9 @@ final class ProfileWarningsTest extends TestCase
     public static function provideSitemapRules(): array
     {
         return [
-            'listed'    => [true, 'Listed'],
-            'left out'  => [false, 'Left out'],
-            'inherited' => [null, 'Same as the entry type'],
+            'listed'    => [true, 'Included'],
+            'left out'  => [false, 'Omitted'],
+            'inherited' => [null, 'Included'],
         ];
     }
 
@@ -58,14 +58,14 @@ final class ProfileWarningsTest extends TestCase
             'ends at unset defaults'      => [
                 $atDefaults,
                 ['image' => false, 'description' => false],
-                ['Default image not set', 'Default description not set'],
+                ['No image set', 'No description set'],
             ],
             'ends at defaults that exist' => [$atDefaults, ['image' => true, 'description' => true], []],
             'never reaches a default'     => [$fieldsOnly, ['image' => false, 'description' => false], []],
             'empty lists use defaults'    => [
                 $empty,
                 ['image' => false, 'description' => true],
-                ['Default image not set'],
+                ['No image set'],
             ],
         ];
     }

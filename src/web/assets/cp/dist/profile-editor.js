@@ -223,6 +223,7 @@ function initSample(config) {
   let latest = 0;
 
   const show = data => {
+    panel.querySelector('[data-p-seo-sample-loading]')?.remove();
     card.hidden = false;
     panel.querySelector('[data-p-seo-sample-title]').textContent = data.title || t('(no title)');
     panel.querySelector('[data-p-seo-sample-url]').textContent = data.url || '';
