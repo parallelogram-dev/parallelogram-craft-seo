@@ -8,7 +8,6 @@ use Craft;
 use craft\base\FieldInterface;
 use craft\elements\Category;
 use craft\elements\Entry;
-use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\Section;
 use parallelogram\seo\profiles\FieldKinds;
@@ -19,6 +18,7 @@ use parallelogram\seo\support\Read;
 use function array_filter;
 use function array_map;
 use function array_values;
+use function is_object;
 use function method_exists;
 
 /**
@@ -39,6 +39,30 @@ final readonly class TargetFields
     public function __construct(
         private array $productTypes = [],
     ) {}
+
+    /**
+     * @return array{handle: string, name: string, kind: string}
+     */
+    private static function field(FieldInterface $field): array
+    {
+        return [
+            'handle' => (string) $field->handle,
+            'name'   => (string) $field->name,
+            'kind'   => FieldKinds::of($field::class),
+        ];
+    }
+
+    private static function layout(mixed $layout): ?FieldLayout
+    {
+        return $layout instanceof FieldLayout ? $layout : null;
+    }
+
+    private static function layoutOf(mixed $owner): ?FieldLayout
+    {
+        return is_object($owner) && method_exists($owner, 'getFieldLayout')
+            ? self::layout($owner->getFieldLayout())
+            : null;
+    }
 
     /**
      * @return array{type: string, single: bool, elementType: string, criteria: array<string, int>}
@@ -71,7 +95,7 @@ final readonly class TargetFields
                 'type'        => 'Product type',
                 'single'      => false,
                 'elementType' => 'craft\\commerce\\elements\\Product',
-                'criteria'    => ['typeId' => Read::int($this->productType($key->uid)?->id ?? null)],
+                'criteria'    => ['typeId' => Read::int($this->productType($key->uid)->id ?? null) ?? 0],
             ],
         };
     }
@@ -102,28 +126,13 @@ final readonly class TargetFields
      */
     public function productTypes(): array
     {
-        return array_map(
-            static fn(object $type): array => [
-                'name' => Read::string($type->name ?? null),
-                'uid'  => Read::string($type->uid ?? null),
-            ],
-            $this->productTypes,
-        );
-    }
+        $types = [];
 
-    /**
-     * @return array{handle: string, name: string, kind: string}
-     */
-    private static function field(FieldInterface $field): array
-    {
-        return ['handle' => (string) $field->handle, 'name' => (string) $field->name, 'kind' => FieldKinds::of($field::class)];
-    }
+        foreach ($this->productTypes as $type) {
+            $types[] = ['name' => Read::string($type->name ?? null), 'uid' => Read::string($type->uid ?? null)];
+        }
 
-    private static function layoutOf(mixed $owner): ?FieldLayout
-    {
-        $layout = null !== $owner && method_exists($owner, 'getFieldLayout') ? $owner->getFieldLayout() : null;
-
-        return $layout instanceof FieldLayout ? $layout : null;
+        return $types;
     }
 
     /**

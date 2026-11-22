@@ -1,7 +1,8 @@
 /**
  * Parallelogram SEO's control panel pages: the site values page (social profiles recognised from
  * their address, business details for local businesses), the tracking page (guided tracker adding,
- * consent filtered to the trackers added) and the root files page (the add-a-file modal).
+ * consent filtered to the trackers added), the root files page (the add-a-file modal) and the
+ * profile pages (profile-editor.js).
  *
  * The logic lives in profiles.js, trackers.js and consent.js, which have their own tests; this
  * module only connects them to the page.
@@ -10,6 +11,7 @@ import { createModal, countLabel, icon } from '@parallelogram/ui-kit/kit.js';
 import { mismatchNotes, prefilledNetwork } from './profiles.js';
 import { consentNote, grouped, readId, statusNote } from './trackers.js';
 import { neededCategories, typesFor } from './consent.js';
+import { initNewProfile, initProfileEditor } from './profile-editor.js';
 
 const t = message => window.Craft?.t?.('p-seo', message) ?? message;
 
@@ -116,7 +118,7 @@ function initTracking() {
   function render() {
     list.replaceChildren(...rows.map(renderRow));
     empty.hidden = rows.length > 0;
-    (count.querySelector('.pk-count') ?? count).textContent = countLabel(rows.length, 0, { one: t('tracker'), many: t('trackers'), empty: t('No trackers yet') });
+    (count.querySelector('.pk-count') ?? count).textContent = rows.length ? countLabel(rows.length, 0, { one: t('tracker'), many: t('trackers') }) : '';
     updateConsent();
   }
 
@@ -298,3 +300,5 @@ function initRootFiles() {
 initValues();
 initTracking();
 initRootFiles();
+initNewProfile();
+initProfileEditor();

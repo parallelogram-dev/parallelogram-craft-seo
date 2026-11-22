@@ -43,19 +43,6 @@ final readonly class ResolvedElements
     }
 
     /**
-     * What a profile, saved or not, gives an element: its own SEO field is
-     * left out, so the profile editor's sample shows the fallbacks alone.
-     *
-     * @throws InvalidConfigException When the element's profile keys can't be read.
-     */
-    public function sample(ElementInterface $element, SiteValues $values, Profile $profile): ResolvedElement
-    {
-        $input = $this->inputs->input($element, $values);
-
-        return $this->resolver->resolve(new ElementInput($input->site, $input->source, $profile));
-    }
-
-    /**
      * @throws InvalidConfigException When the element's profile keys can't be read.
      */
     public function resolve(?ElementInterface $element, SiteValues $values): ResolvedElement
@@ -79,5 +66,18 @@ final readonly class ResolvedElements
                 return $this->fresh($element, $values);
             },
         );
+    }
+
+    /**
+     * What a profile, saved or not, gives an element: its own SEO field is
+     * left out, so the profile editor's sample shows the fallbacks alone.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function sample(ElementInterface $element, SiteValues $values, Profile $profile): ResolvedElement
+    {
+        $input = $this->inputs->input($element, $values);
+
+        return $this->resolver->resolve(new ElementInput($input->site, $input->source, $profile));
     }
 }

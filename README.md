@@ -173,7 +173,7 @@ With Parallelogram Images installed and a `social` size set defined (1200×630, 
 
 ### Index pages
 
-A profile can name the page that lists its pages, e.g. a Projects page above every project. It is an entry's UID or a URI relative to the site (`projects`), set in the profile form or as `indexPage` in project config. Breadcrumbs then run home page → index page → structure ancestors → page. The index page is taken from the most specific profile that names one (a section's before its entry type's), and is left out when it isn't live in the page's site or has no URL.
+A profile can name the page that lists its pages, e.g. a Projects page above every project. It is an entry or category, picked with Craft's chooser in the profile editor and stored by UID, or a URI relative to the site (`projects`) for a listing page made by a route (in Advanced mode), as `indexPage` in project config. Breadcrumbs then run home page → index page → structure ancestors → page. The index page is taken from the most specific profile that names one (a section's before its entry type's), and is left out when it isn't live in the page's site or has no URL.
 
 ## Sitemaps
 
@@ -351,7 +351,7 @@ It outputs a DeferTracker block per tracker, such as `<script type="application/
 
 Turn off **Load trackers with ParallelogramJS** in the plugin's settings (it applies to every site). `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
 
-With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode. Microsoft Advertising (UET), Meta and TikTok have consent signals of their own, so they load straight away without advertising cookies and are told when the visitor grants `ad_storage`. Every other vendor with a consent category waits, as ParallelogramJS trackers do:
+With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode, and every other vendor with a consent category waits, as ParallelogramJS trackers do. Microsoft Advertising (UET), Meta and TikTok wait too; once they've loaded, their own consent controls are kept in step with the visitor's choice, so withdrawing consent later is honoured:
 
 - Its snippet is output inside `<template data-p-seo-consent="analytics">` or `"marketing"`, so none of it runs.
 - A small loader, output after them, adds a template's scripts to the page once the visitor's consent grants its category: `analytics_storage` for `analytics` (Hotjar, Clarity) and `ad_storage` for `marketing` (Pinterest, LinkedIn, HubSpot). Each template is added once, with the loader's nonce.
@@ -381,7 +381,10 @@ Pass the page's nonce before calling `seo()`: `{% do seo.nonce(cspNonce) %}`. It
 - **SEO → Site values** (permission: *Edit SEO values*): the site name, default description and image, the patterns, and the organisation (type, name, logo, profiles elsewhere and site search URL), per site.
 - **SEO → Tracking** (permission: *Edit tracking and consent defaults*): each site's tracker ids, whether ParallelogramJS loads them, and the Consent Mode defaults.
 - **SEO → Root files** (permission: *Edit site-root files*): each site's bodies, with a preview. Admins can also change where a file is served, its content type and, for files they added, its path, and add or remove files. These are project config changes, so only where admin changes are allowed.
-- **SEO → Profiles** (admins): the profiles in project config, with their fallback chains, schema type and schema properties, index page and sitemap rules. They can be changed only where admin changes are allowed, and deploy with project config. Commerce product-type profiles aren't offered in the form yet; add them to project config by hand.
+- **SEO → Profiles** (admins): the profiles in project config, listed by what they apply to (a section, entry type, category group or Commerce product type), with their schema type, sitemap status and warnings such as a share image list that ends at an unset site default. **New profile** asks what it applies to, once; the editor is named after it. They can be changed only where admin changes are allowed, and deploy with project config. The editor has three tabs:
+  - **Page details**: the title, description and share image as lists of fields to try from the top (the first with a value wins), each added from the target's own fields that suit it, dragged into order, and ending at the site default when it's set. For an Assets field, which image to use. A live sample beside them shows what a page of the target gets, unsaved changes included and its own SEO field left out. In Advanced mode each list can be edited as a chain (`seoTitle → title`).
+  - **Structured data**: the schema type, picked from schema.org's types by family, and its properties as rows, each from a field or a fixed value, with nested rows for properties that hold their own details (an offer's price). Properties Google requires or recommends for the type are listed first, a missing required one is flagged, and **Add Google's recommended properties** adds them in one go. In Advanced mode the properties can be edited as `property: chain` lines.
+  - **Sitemap and breadcrumbs**: the index page, chosen with Craft's entry or category chooser (not for singles), and whether pages are in the sitemap (include, leave out, or for a section the same as its entry type), with priority and change frequency in Advanced mode.
 - **Settings**: the live environment, the canonical query parameters, the `x-default` link, the social size set, the image alt text field, and the title and description lengths the SEO field's preview counts against.
 
 ## Moving values between environments

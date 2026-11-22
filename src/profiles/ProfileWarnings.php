@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\profiles;
 
-use function array_key_last;
+use function count;
 
 /**
  * What the profiles list flags about a profile: a fallback list that ends at
@@ -15,17 +15,19 @@ use function array_key_last;
 final class ProfileWarnings
 {
     /**
+     * @param array{image: bool, description: bool} $defaults Whether the site has a default image and description.
+     *
      * @return list<string> Plain sentences, e.g. "Default image not set".
      */
-    public static function for(Profile $profile, bool $defaultImageSet, bool $defaultDescriptionSet): array
+    public static function for(Profile $profile, array $defaults): array
     {
         $warnings = [];
 
-        if (self::endsAtDefault($profile->chains->image) && ! $defaultImageSet) {
+        if (self::endsAtDefault($profile->chains->image) && ! $defaults['image']) {
             $warnings[] = 'Default image not set';
         }
 
-        if (self::endsAtDefault($profile->chains->description) && ! $defaultDescriptionSet) {
+        if (self::endsAtDefault($profile->chains->description) && ! $defaults['description']) {
             $warnings[] = 'Default description not set';
         }
 
@@ -46,6 +48,6 @@ final class ProfileWarnings
 
     private static function endsAtDefault(Chain $chain): bool
     {
-        return $chain->isEmpty() || Chain::DEFAULT === $chain->steps[array_key_last($chain->steps)];
+        return $chain->isEmpty() || Chain::DEFAULT === ($chain->steps[count($chain->steps) - 1] ?? null);
     }
 }

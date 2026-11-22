@@ -7,6 +7,10 @@ namespace parallelogram\seo\test\Craft;
 use Craft;
 use Override;
 use parallelogram\seo\controllers\ProfilesController;
+use parallelogram\seo\craft\AvailableTargets;
+use parallelogram\seo\craft\ProfileForms;
+use parallelogram\seo\craft\ResolvedElements;
+use parallelogram\seo\craft\SeoService;
 use parallelogram\seo\craft\Services;
 use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\profiles\Chains;
@@ -17,15 +21,19 @@ use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 use parallelogram\seo\profiles\SchemaMapping;
 use parallelogram\seo\profiles\SitemapRules;
+use parallelogram\seo\support\Read;
 use parallelogram\seo\test\TestAsset\Factory\ProfileFactory;
 use parallelogram\seo\test\Trait\MakesCpRequestsTrait;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
+use yii\web\BadRequestHttpException;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 
 use function str_contains;
 
@@ -33,6 +41,10 @@ use function str_contains;
  * @internal
  */
 #[CoversClass(ProfilesController::class)]
+#[CoversClass(ProfileForms::class)]
+#[CoversClass(AvailableTargets::class)]
+#[CoversClass(ResolvedElements::class)]
+#[CoversClass(SeoService::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class ProfilesControllerTest extends TestCase
@@ -42,9 +54,27 @@ final class ProfilesControllerTest extends TestCase
 
     private const string UID = 'a0c1d2e3-0000-4000-8000-000000000010';
 
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function provideBadSamples(): array
+    {
+        return [
+            'no target'       => [['elementId' => '1']],
+            'no such element' => [['target' => 'section:abc', 'elementId' => '999999']],
+        ];
+    }
+
     private static function pagesSectionUid(): string
     {
         return (string) Craft::$app->getEntries()->getSectionByHandle('pages')?->uid;
+    }
+
+    private static function shareTitle(mixed $response): mixed
+    {
+        return $response instanceof Response
+            ? Read::array(Read::array($response->data)['share'] ?? null)['title'] ?? null
+            : null;
     }
 
     /**
@@ -88,16 +118,47 @@ final class ProfilesControllerTest extends TestCase
             key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
         ));
 
-        static::assertStringContainsString('Section: Pages', $this->render($this->get('p-seo/profiles/index')));
+        $index = $this->render($this->get('p-seo/profiles/index'));
+
+        static::assertSame(
+            [true, true],
+            [str_contains($index, '>Pages</a>'), str_contains($index, '<span class="p-seo-pill">Section</span>')],
+        );
     }
 
     /**
      * @throws Throwable
      */
     #[Test]
-    public function offersANewProfile(): void
+    public function offersOnlyTargetsWithoutAProfileInTheNewProfileModal(): void
     {
-        static::assertStringContainsString('New SEO profile', $this->render($this->get('p-seo/profiles/edit')));
+        $before = $this->render($this->get('p-seo/profiles/index'));
+        Services::profiles()->save(ProfileFactory::make(
+            uid: self::UID,
+            key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+        ));
+        $after = $this->render($this->get('p-seo/profiles/index'));
+        $value = 'value="section:' . self::pagesSectionUid() . '"';
+
+        static::assertSame(
+            [true, true, false],
+            [
+                str_contains($before, 'id="p-seo-new-profile"'),
+                str_contains($before, $value),
+                str_contains($after, $value),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function refusesANewProfileWithoutATarget(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->get('p-seo/profiles/edit');
     }
 
     /**
@@ -120,6 +181,58 @@ final class ProfilesControllerTest extends TestCase
         $this->post('p-seo/profiles/save', ['id' => self::UID, 'target' => 'nonsense']);
 
         static::assertNull(Services::profiles()->all()->byUid(self::UID));
+    }
+
+    /**
+     * @param array<string, string> $body
+     *
+     * @throws Throwable
+     */
+    #[Test]
+    #[DataProvider('provideBadSamples')]
+    public function refusesASampleWithoutATargetOrAnElement(array $body): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->post('p-seo/profiles/sample', $body);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function refusesASecondProfileForTheSameTarget(): void
+    {
+        Services::profiles()->save(ProfileFactory::make(
+            uid: self::UID,
+            key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+        ));
+        self::request()->setQueryParams(['target' => 'section:' . self::pagesSectionUid()]);
+
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->get('p-seo/profiles/edit');
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function returnsWhatAPageWouldGetFromAnUnsavedProfile(): void
+    {
+        $page       = $this->makePage();
+        $page->slug = 'church-house';
+        Craft::$app->getElements()->saveElement($page);
+
+        static::assertSame(
+            'church-house',
+            self::shareTitle($this->post('p-seo/profiles/sample', [
+                'id'        => self::UID,
+                'target'    => 'section:' . self::pagesSectionUid(),
+                'elementId' => (string) $page->id,
+                'title'     => 'slug',
+            ])),
+        );
     }
 
     /**
@@ -174,6 +287,24 @@ final class ProfilesControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function savesTheIndexPagePickedWithCraftsChooser(): void
+    {
+        $page = $this->makePage('Projects');
+
+        $this->post('p-seo/profiles/save', [
+            'id'         => self::UID,
+            'target'     => 'section:' . self::pagesSectionUid(),
+            'indexEntry' => [(string) $page->id],
+            'indexPage'  => 'ignored',
+        ]);
+
+        static::assertSame($page->uid, Services::profiles()->all()->byUid(self::UID)?->listing->indexPage);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function showsAProfilesListing(): void
     {
         Services::profiles()->save(new Profile(
@@ -221,6 +352,26 @@ final class ProfilesControllerTest extends TestCase
     /**
      * @throws Throwable
      */
+    #[Test]
+    public function startsANewProfileForTheChosenTarget(): void
+    {
+        $this->makePage('Church House');
+        self::request()->setQueryParams(['target' => 'section:' . self::pagesSectionUid()]);
+        $edit = $this->render($this->get('p-seo/profiles/edit'));
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($edit, '>Pages</h1>'),
+                str_contains($edit, 'name="target" value="section:' . self::pagesSectionUid() . '"'),
+                str_contains($edit, '"sample":{"id":'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[Override]
     protected function setUp(): void
     {
@@ -234,6 +385,7 @@ final class ProfilesControllerTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
+        self::request()->setQueryParams([]);
         $this->tearDownCpRequest();
         $this->tearDownCraft();
     }

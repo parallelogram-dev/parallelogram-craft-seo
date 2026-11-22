@@ -9,11 +9,11 @@ use function preg_replace;
 use function str_replace;
 
 /**
- * Vendors whose own consent controls a site can use instead of holding
- * their snippet back, for sites without ParallelogramJS: Microsoft UET's
- * consent mode, Meta's `fbq('consent', …)` and TikTok's held consent. Their
- * scripts load straight away but set no advertising cookies and send
- * nothing personal until `ad_storage` is granted.
+ * Vendors with consent controls of their own, for sites without
+ * ParallelogramJS: Microsoft UET's consent mode, Meta's `fbq('consent', …)`
+ * and TikTok's held consent. Their snippets are still held back until
+ * `ad_storage` is granted ({@see ConsentGate}); these controls only matter
+ * once they've loaded, so a visitor who later withdraws consent is honoured.
  *
  * Each snippet reads the consent given so far from `window.pSeoConsent`,
  * which {@see TrackingRenderer::consent()} keeps up to date, and
@@ -85,7 +85,7 @@ enum ConsentSignal: string
         return match ($this) {
             self::Uet  => "window.uetq&&window.uetq.push('consent','update',{ad_storage:g?'granted':'denied'});",
             self::Meta => "window.fbq&&window.fbq('consent',g?'grant':'revoke');",
-            default    => 'window.ttq&&g&&window.ttq.grantConsent();',
+            default    => 'window.ttq&&(g?window.ttq.grantConsent():window.ttq.revokeConsent());',
         };
     }
 }

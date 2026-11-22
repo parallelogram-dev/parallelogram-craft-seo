@@ -97,6 +97,33 @@ final class ConsentGateTest extends TestCase
     }
 
     #[Test]
+    public function holdsVendorsWithConsentControlsUntilConsentAndPassesLaterChangesOn(): void
+    {
+        $meta   = new Tracker(Provider::MetaPixel->type(), '1234567890');
+        $tiktok = new Tracker(Provider::TiktokPixel->type(), 'C4ABC123DEF456');
+
+        static::assertSame(
+            implode("\n", [
+                ConsentGate::hold(
+                    'marketing',
+                    ConsentSignal::Meta->patch($meta->type->headSnippet($meta->id, nonce: '')),
+                ),
+                ConsentGate::hold(
+                    'marketing',
+                    ConsentSignal::TikTok->patch($tiktok->type->headSnippet($tiktok->id, nonce: '')),
+                ),
+                ConsentGate::hold(
+                    'marketing',
+                    ConsentSignal::Meta->patch($meta->type->headSnippet('9876543210', nonce: '')),
+                ),
+                ConsentSignal::listener([ConsentSignal::Meta, ConsentSignal::TikTok], nonce: 'n1'),
+                ConsentGate::loader('n1'),
+            ]),
+            ConsentGate::head([$meta, $tiktok, new Tracker(Provider::MetaPixel->type(), '9876543210')], nonce: 'n1'),
+        );
+    }
+
+    #[Test]
     public function leavesOutHeldVendorsNoScriptFallbacks(): void
     {
         static::assertSame(
@@ -130,23 +157,6 @@ final class ConsentGateTest extends TestCase
                 str_contains($loader, "g[m[t.getAttribute('data-p-seo-consent')]]!=='granted'"),
                 str_contains($loader, "t.hasAttribute('data-p-seo-active')"),
             ],
-        );
-    }
-
-    #[Test]
-    public function loadsSignalledVendorsAtOnceWithTheirConsentSignalAndOneListener(): void
-    {
-        $meta   = new Tracker(Provider::MetaPixel->type(), '1234567890');
-        $tiktok = new Tracker(Provider::TiktokPixel->type(), 'C4ABC123DEF456');
-
-        static::assertSame(
-            implode("\n", [
-                ConsentSignal::Meta->patch($meta->type->headSnippet($meta->id, nonce: 'n1')),
-                ConsentSignal::TikTok->patch($tiktok->type->headSnippet($tiktok->id, nonce: 'n1')),
-                ConsentSignal::Meta->patch($meta->type->headSnippet('9876543210', nonce: 'n1')),
-                ConsentSignal::listener([ConsentSignal::Meta, ConsentSignal::TikTok], nonce: 'n1'),
-            ]),
-            ConsentGate::head([$meta, $tiktok, new Tracker(Provider::MetaPixel->type(), '9876543210')], nonce: 'n1'),
         );
     }
 

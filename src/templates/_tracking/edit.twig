@@ -30,13 +30,13 @@
         <script type="application/json" data-p-seo-payload>{{ payload|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
 
         <div class="p-seo-toolbar">
-            <span class="p-seo-toolbar__summary" data-p-seo-tracker-count>{{ pk.count(payload.rows|length, 0, { one: 'tracker'|t('p-seo'), many: 'trackers'|t('p-seo'), empty: 'No trackers yet'|t('p-seo') }) }}</span>
+            <span class="p-seo-toolbar__summary" data-p-seo-tracker-count>{{ payload.rows is empty ? '' : pk.count(payload.rows|length, 0, { one: 'tracker'|t('p-seo'), many: 'trackers'|t('p-seo') }) }}</span>
             <span class="p-seo-toolbar__hint">
                 {{ page.notLiveIn is null ? 'Live on this site'|t('p-seo') : 'Only output on the live site, not here'|t('p-seo') }}
                 {{ pk.info('Trackers are only output in the {env} environment, so staging and local copies never send visits to them. Each one asks for consent as shown, when consent is on.'|t('p-seo', { env: liveEnvironment })) }}
             </span>
             <span class="p-seo-toolbar__actions">
-                <button type="button" class="btn submit add icon" data-p-seo-add-tracker>{{ 'Add a tracker'|t('p-seo') }}</button>
+                <button type="button" class="btn add icon" data-p-seo-add-tracker>{{ 'Add a tracker'|t('p-seo') }}</button>
             </span>
         </div>
 

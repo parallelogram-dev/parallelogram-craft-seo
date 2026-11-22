@@ -10,9 +10,7 @@ use craft\models\Section;
 use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 
-use function array_map;
 use function explode;
-use function in_array;
 use function str_starts_with;
 use function strlen;
 use function substr;
@@ -70,57 +68,6 @@ final readonly class ProfileTargets
     }
 
     /**
-     * The targets that have no profile yet, for the New profile modal,
-     * grouped by kind ("Sections", "Entry types"…) and named plainly.
-     *
-     * @param list<ProfileKey> $taken
-     *
-     * @return list<array{label: string, value: string, group: string}>
-     */
-    public function available(array $taken): array
-    {
-        $used = array_map(self::value(...), $taken);
-        $free = [];
-
-        foreach ($this->options() as $option) {
-            if (in_array($option['value'], $used, strict: true)) {
-                continue;
-            }
-
-            $key    = self::key($option['value']);
-            $free[] = [
-                'label' => null === $key ? $option['label'] : $this->plainName($key),
-                'value' => $option['value'],
-                'group' => null === $key ? '' : self::plural($key->target),
-            ];
-        }
-
-        return $free;
-    }
-
-    /**
-     * The name of what a key points at without its kind, e.g. "Practice
-     * Page"; its UID when that no longer exists.
-     */
-    public function plainName(ProfileKey $key): string
-    {
-        $prefix = "{$key->target->label()}: ";
-        $name   = $this->name($key);
-
-        return str_starts_with($name, $prefix) ? substr($name, strlen($prefix)) : $key->uid;
-    }
-
-    private static function plural(ProfileTarget $target): string
-    {
-        return match ($target) {
-            ProfileTarget::CategoryGroup => 'Category groups',
-            ProfileTarget::EntryType     => 'Entry types',
-            ProfileTarget::ProductType   => 'Product types',
-            ProfileTarget::Section       => 'Sections',
-        };
-    }
-
-    /**
      * The name of what a key points at, or its UID when that no longer exists.
      */
     public function name(ProfileKey $key): string
@@ -158,5 +105,17 @@ final readonly class ProfileTargets
         }
 
         return $options;
+    }
+
+    /**
+     * The name of what a key points at without its kind, e.g. "Practice
+     * Page"; its UID when that no longer exists.
+     */
+    public function plainName(ProfileKey $key): string
+    {
+        $prefix = "{$key->target->label()}: ";
+        $name   = $this->name($key);
+
+        return str_starts_with($name, $prefix) ? substr($name, strlen($prefix)) : $key->uid;
     }
 }

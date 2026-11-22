@@ -94,6 +94,17 @@ final readonly class SeoService
     }
 
     /**
+     * An element's cached meta for a site, before the request and any
+     * template's overrides, as llms.txt lists it.
+     *
+     * @throws InvalidConfigException When the element's profile keys can't be read.
+     */
+    public function resolved(ElementInterface $element, int $siteId): ResolvedElement
+    {
+        return $this->elements->resolve($element, $this->values->forSite($siteId));
+    }
+
+    /**
      * An element's meta under a profile that may not be saved yet, for the
      * profile editor's live sample. The element's own SEO field is left out.
      *
@@ -109,17 +120,6 @@ final readonly class SeoService
             $page,
             new TemplateOverrides(),
         );
-    }
-
-    /**
-     * An element's cached meta for a site, before the request and any
-     * template's overrides, as llms.txt lists it.
-     *
-     * @throws InvalidConfigException When the element's profile keys can't be read.
-     */
-    public function resolved(ElementInterface $element, int $siteId): ResolvedElement
-    {
-        return $this->elements->resolve($element, $this->values->forSite($siteId));
     }
 
     /**

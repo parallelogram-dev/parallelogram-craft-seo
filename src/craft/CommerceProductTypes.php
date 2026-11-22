@@ -22,14 +22,43 @@ use function method_exists;
 final class CommerceProductTypes
 {
     /**
+     * The product types a Commerce plugin object offers; none for anything
+     * else, such as no plugin at all.
+     *
+     * @return list<object>
+     */
+    public static function fromPlugin(mixed $commerce): array
+    {
+        return self::types(self::service($commerce));
+    }
+
+    /**
      * @return list<object>
      */
     public static function installed(): array
     {
-        $commerce = Craft::$app->getPlugins()->getPlugin('commerce');
-        $service  = null !== $commerce && method_exists($commerce, 'getProductTypes') ? $commerce->getProductTypes() : null;
-        $types    = is_object($service) && method_exists($service, 'getAllProductTypes') ? $service->getAllProductTypes() : [];
+        return self::fromPlugin(Craft::$app->getPlugins()->getPlugin('commerce'));
+    }
 
-        return array_values(array_filter(Read::array($types), is_object(...)));
+    private static function service(mixed $commerce): mixed
+    {
+        return is_object($commerce) && method_exists($commerce, 'getProductTypes')
+            ? $commerce->getProductTypes()
+            : null;
+    }
+
+    /**
+     * @return list<object>
+     */
+    private static function types(mixed $service): array
+    {
+        return array_values(array_filter(
+            Read::array(
+                is_object($service) && method_exists($service, 'getAllProductTypes')
+                    ? $service->getAllProductTypes()
+                    : [],
+            ),
+            is_object(...),
+        ));
     }
 }

@@ -1,49 +1,80 @@
 {% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
-{% set title = 'SEO profiles'|t('p-seo') %}
+{% set title = 'Profiles'|t('p-seo') %}
 {% set selectedSubnavItem = 'profiles' %}
 
 {% block actionButton %}
-    {% if not readOnly %}
-        <a class="btn submit add icon" href="{{ cpUrl('p-seo/profiles/new') }}">{{ 'New profile'|t('p-seo') }}</a>
+    {% if not readOnly and available is not empty %}
+        {{ pk.modalButton('p-seo-new-profile', 'New profile'|t('p-seo'), { class: 'submit add icon' }) }}
     {% endif %}
 {% endblock %}
 
 {% block content %}
+    {{ pk.assets() }}
+    {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
+
     {% if readOnly %}
-        <p class="warning">{{ 'Profiles are stored in project config and can only be changed where admin changes are allowed.'|t('p-seo') }}</p>
+        <p class="warning with-icon">{{ 'Profiles are stored in project config, so they can only be changed where admin changes are allowed.'|t('p-seo') }}</p>
     {% endif %}
 
-    {% if profiles is empty %}
-        <p>{{ 'No profiles yet. Without one, an element’s title is its title, and its description and image are the site defaults.'|t('p-seo') }}</p>
+    {% if rows is empty %}
+        <div class="p-seo-empty">
+            <span class="p-seo-empty__icon">{{ pk.icon('sitemap') }}</span>
+            <p>
+                <strong>{{ 'No profiles yet.'|t('p-seo') }}</strong><br>
+                {{ 'Without one, a page’s title is its own title, and its description and image are the site defaults.'|t('p-seo') }}
+                {{ pk.info('A profile says where a section’s pages get their title, description, share image and structured data from, as a list of fields to try in turn.'|t('p-seo')) }}
+            </p>
+        </div>
     {% else %}
-        <table class="data fullwidth">
+        <table class="data fullwidth p-seo-profiles">
             <thead>
                 <tr>
                     <th scope="col">{{ 'Applies to'|t('p-seo') }}</th>
-                    <th scope="col">{{ 'Title'|t('p-seo') }}</th>
-                    <th scope="col">{{ 'Description'|t('p-seo') }}</th>
-                    <th scope="col">{{ 'Image'|t('p-seo') }}</th>
-                    <th scope="col">{{ 'Schema type'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Structured data'|t('p-seo') }}</th>
+                    <th scope="col">{{ 'Sitemap'|t('p-seo') }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'Warnings'|t('p-seo') }}</span></th>
                 </tr>
             </thead>
             <tbody>
-                {% for profile in profiles %}
+                {% for row in rows %}
                     <tr>
                         <th scope="row">
                             {% if readOnly %}
-                                {{ targets.name(profile.key) }}
+                                {{ row.name }}
                             {% else %}
-                                <a href="{{ cpUrl('p-seo/profiles/' ~ profile.uid) }}">{{ targets.name(profile.key) }}</a>
+                                <a href="{{ cpUrl('p-seo/profiles/' ~ row.profile.uid) }}">{{ row.name }}</a>
                             {% endif %}
+                            <span class="p-seo-pill">{{ row.type|t('p-seo') }}</span>
                         </th>
-                        <td><code>{{ profile.chains.title.toString() }}</code></td>
-                        <td><code>{{ profile.chains.description.toString() }}</code></td>
-                        <td><code>{{ profile.chains.image.toString() }}</code></td>
-                        <td>{{ profile.schema ? profile.schema.type }}</td>
+                        <td>{{ row.schema ?: 'Web page'|t('p-seo') }}</td>
+                        <td>{{ row.sitemap|t('p-seo') }}</td>
+                        <td class="p-seo-profiles__warnings">
+                            {% for warning in row.warnings %}
+                                {{ pk.badge(warning|t('p-seo'), 'warning') }}
+                            {% endfor %}
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
+    {% endif %}
+
+    {% if not readOnly and available is not empty %}
+        {% embed '_pk/modal' with { id: 'p-seo-new-profile', title: 'New profile'|t('p-seo'), primaryLabel: 'Continue'|t('p-seo') } %}
+            {% block body %}
+                {% import '_pk/macros' as pk %}
+                <form class="p-seo-new-profile" data-p-seo-new-profile data-url="{{ cpUrl('p-seo/profiles/new') }}">
+                    <div class="field">
+                        <div class="heading"><label for="p-seo-new-target">{{ 'What does it apply to?'|t('p-seo') }}</label></div>
+                        <div class="instructions"><p>{{ 'Only what doesn’t have a profile yet is listed. This can’t be changed later.'|t('p-seo') }}</p></div>
+                        {{ pk.select('target', available, null, { id: 'p-seo-new-target', placeholder: 'Choose a section, entry type or group'|t('p-seo'), ariaLabel: 'What the profile applies to'|t('p-seo'), required: true }) }}
+                        <p class="error" data-p-seo-new-error hidden>{{ 'Choose what the profile applies to.'|t('p-seo') }}</p>
+                    </div>
+                </form>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 {% endblock %}

@@ -5,27 +5,21 @@ declare(strict_types=1);
 namespace parallelogram\seo\controllers;
 
 use Craft;
-use craft\base\ElementInterface;
+use craft\errors\SiteNotFoundException;
 use craft\helpers\StringHelper;
 use craft\web\Controller;
-use craft\web\Request;
 use Exception as PhpException;
-use parallelogram\seo\craft\CommerceProductTypes;
-use parallelogram\seo\craft\DbSiteValuesRepository;
+use parallelogram\seo\craft\AvailableTargets;
+use parallelogram\seo\craft\ProfileForms;
 use parallelogram\seo\craft\ProfileTargets;
 use parallelogram\seo\craft\Services;
-use parallelogram\seo\craft\TargetFields;
 use parallelogram\seo\meta\PageContext;
 use parallelogram\seo\meta\PageRequest;
 use parallelogram\seo\meta\Preview;
 use parallelogram\seo\Plugin;
-use parallelogram\seo\profiles\Chain;
-use parallelogram\seo\profiles\Chains;
-use parallelogram\seo\profiles\Listing;
 use parallelogram\seo\profiles\Profile;
 use parallelogram\seo\profiles\ProfileKey;
-use parallelogram\seo\profiles\ProfileWarnings;
-use parallelogram\seo\profiles\SchemaMapping;
+use parallelogram\seo\schema\SchemaTypeOptions;
 use parallelogram\seo\schema\SchemaVocabulary;
 use parallelogram\seo\support\Read;
 use yii\base\ErrorException;
@@ -40,7 +34,6 @@ use yii\web\Response;
 use yii\web\ServerErrorHttpException;
 
 use function array_map;
-use function array_values;
 use function assert;
 use function dirname;
 
@@ -56,78 +49,6 @@ final class ProfilesController extends Controller
 {
     /** The compact schema.org vocabulary the editor's pickers read. */
     public const string VOCABULARY = '/web/assets/cp/dist/schemaorg.json';
-
-    private static function fields(): TargetFields
-    {
-        return new TargetFields(CommerceProductTypes::installed());
-    }
-
-    /**
-     * The editor's view of the index page: an element (entry or category) by
-     * its UID. Null for a plain page address or nothing.
-     *
-     * @return array{uid: string, title: string, type: string, url: string}|null
-     */
-    private static function indexElement(string $reference): ?array
-    {
-        $element = StringHelper::isUUID($reference) ? Craft::$app->getElements()->getElementByUid($reference) : null;
-
-        return $element instanceof ElementInterface ? [
-            'uid'   => $reference,
-            'title' => (string) $element,
-            'type'  => $element::lowerDisplayName(),
-            'url'   => (string) $element->getCpEditUrl(),
-        ] : null;
-    }
-
-    /**
-     * Whether the primary site has a default image and description, which
-     * fallback lists end at.
-     *
-     * @return array{image: bool, description: bool}
-     */
-    private static function primaryDefaults(): array
-    {
-        $defaults = (new DbSiteValuesRepository())
-            ->forSite((int) Craft::$app->getSites()->getPrimarySite()->id)
-            ->defaults;
-
-        return ['image' => null !== $defaults->imageId, 'description' => '' !== $defaults->description];
-    }
-
-    /**
-     * A profile from the editor's fields, for saving or for the sample.
-     */
-    private static function profileFrom(Request $request, string $uid, ProfileKey $key): Profile
-    {
-        return new Profile(
-            $uid,
-            $key,
-            new Chains(
-                Chain::from($request->getBodyParam('title')),
-                Chain::from($request->getBodyParam('description')),
-                Chain::from($request->getBodyParam('image')),
-            ),
-            SchemaMapping::from(
-                Read::string($request->getBodyParam('schemaType')),
-                Read::string($request->getBodyParam('schemaProperties')),
-            ),
-            Listing::fromConfig([
-                'indexPage' => $request->getBodyParam('indexPage'),
-                'sitemap'   => $request->getBodyParam('sitemap'),
-            ]),
-        );
-    }
-
-    private static function targets(): ProfileTargets
-    {
-        return new ProfileTargets(
-            array_values(Craft::$app->getEntries()->getAllSections()),
-            array_values(Craft::$app->getEntries()->getAllEntryTypes()),
-            array_values(Craft::$app->getCategories()->getAllGroups()),
-            self::fields()->productTypes(),
-        );
-    }
 
     /**
      * @throws BadRequestHttpException When the profile ID is missing.
@@ -153,6 +74,7 @@ final class ProfilesController extends Controller
      * @throws ForbiddenHttpException When the user isn't an admin or admin changes aren't allowed.
      * @throws NotFoundHttpException When the profile doesn't exist.
      * @throws PhpException When a UID for a new profile can't be generated.
+     * @throws SiteNotFoundException When there is no primary site.
      */
     public function actionEdit(?string $uid = null): Response
     {
@@ -171,41 +93,36 @@ final class ProfilesController extends Controller
             throw new BadRequestHttpException('Choose what the new profile applies to.');
         }
 
-        $fields = self::fields();
+        $fields = ProfileForms::fields();
+        $target = ['value' => ProfileTargets::value($key), ...$fields->describe($key)];
 
         return $this->renderTemplate('p-seo/_profiles/edit', [
             'profile'    => $profile,
             'uid'        => $profile->uid ?? StringHelper::UUID(),
-            'targetName' => self::targets()->plainName($key),
-            'target'     => ['value' => ProfileTargets::value($key), ...$fields->describe($key)],
+            'targetName' => ProfileForms::targets()->plainName($key),
+            'target'     => $target,
+            'sample'     => ProfileForms::sampleElement($target['elementType'], $target['criteria']),
             'fields'     => $fields->fields($key),
-            'defaults'   => self::primaryDefaults(),
-            'index'      => self::indexElement($profile->listing->indexPage ?? ''),
-            'types'      => SchemaVocabulary::fromFile(dirname(__DIR__) . self::VOCABULARY)->options(),
+            'defaults'   => ProfileForms::primaryDefaults(),
+            'index'      => ProfileForms::indexElement($profile->listing->indexPage ?? ''),
+            'types'      => SchemaTypeOptions::of(SchemaVocabulary::fromFile(dirname(__DIR__) . self::VOCABULARY)),
         ]);
     }
 
     /**
      * @throws ForbiddenHttpException When the user isn't an admin.
+     * @throws SiteNotFoundException When there is no primary site.
      */
     public function actionIndex(): Response
     {
         $this->requireAdmin(requireAdminChanges: false);
 
         $profiles = Services::profiles()->all()->profiles;
-        $targets  = self::targets();
-        $defaults = self::primaryDefaults();
+        $targets  = ProfileForms::targets();
 
         return $this->renderTemplate('p-seo/_profiles/index', [
-            'rows'      => array_map(static fn(Profile $profile): array => [
-                'profile'  => $profile,
-                'name'     => $targets->plainName($profile->key),
-                'type'     => $profile->key->target->label(),
-                'schema'   => $profile->schema?->type,
-                'sitemap'  => ProfileWarnings::sitemap($profile),
-                'warnings' => ProfileWarnings::for($profile, $defaults['image'], $defaults['description']),
-            ], $profiles),
-            'available' => $targets->available(array_map(
+            'rows'      => ProfileForms::rows($profiles, $targets),
+            'available' => AvailableTargets::of($targets, array_map(
                 static fn(Profile $profile): ProfileKey => $profile->key,
                 $profiles,
             )),
@@ -230,7 +147,7 @@ final class ProfilesController extends Controller
         $request = $this->request;
         $key     = ProfileTargets::key(Read::string($request->getBodyParam('target')))
             ?? throw new BadRequestHttpException('No target.');
-        $element = Craft::$app->getElements()->getElementById(Read::int($request->getBodyParam('elementId')))
+        $element = Craft::$app->getElements()->getElementById(Read::int($request->getBodyParam('elementId')) ?? 0)
             ?? throw new BadRequestHttpException('No such element.');
 
         $plugin = $this->module;
@@ -242,7 +159,7 @@ final class ProfilesController extends Controller
             $plugin->seo()->sample(
                 $element,
                 (int) $site->id,
-                self::profileFrom($request, Read::string($request->getBodyParam('id')), $key),
+                ProfileForms::profileFrom($request, Read::string($request->getBodyParam('id')), $key),
                 new PageContext(
                     new PageRequest($element->getUrl() ?? (string) $site->getBaseUrl()),
                     $site->language,
@@ -272,7 +189,7 @@ final class ProfilesController extends Controller
             return $this->asFailure('Choose what the profile applies to.');
         }
 
-        Services::profiles()->save(self::profileFrom(
+        Services::profiles()->save(ProfileForms::profileFrom(
             $this->request,
             Read::string($this->request->getRequiredBodyParam('id')),
             $key,

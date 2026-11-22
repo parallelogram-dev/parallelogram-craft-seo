@@ -30,21 +30,21 @@ final class FieldKinds
     public const string TEXT = 'text';
 
     private const array BY_CLASS = [
-        'Assets'      => self::ASSET,
-        'Categories'  => self::RELATION,
-        'Ckeditor'    => self::TEXT,
-        'Date'        => self::DATE,
-        'Dropdown'    => self::TEXT,
-        'Email'       => self::TEXT,
-        'Entries'     => self::RELATION,
-        'Field'       => self::TEXT,
-        'Money'       => self::NUMBER,
-        'Number'      => self::NUMBER,
-        'PlainText'   => self::TEXT,
-        'Products'    => self::RELATION,
+        'Assets'       => self::ASSET,
+        'Categories'   => self::RELATION,
+        'Ckeditor'     => self::TEXT,
+        'Date'         => self::DATE,
+        'Dropdown'     => self::TEXT,
+        'Email'        => self::TEXT,
+        'Entries'      => self::RELATION,
+        'Field'        => self::TEXT,
+        'Money'        => self::NUMBER,
+        'Number'       => self::NUMBER,
+        'PlainText'    => self::TEXT,
+        'Products'     => self::RELATION,
         'RadioButtons' => self::TEXT,
-        'Redactor'    => self::TEXT,
-        'Url'         => self::TEXT,
+        'Redactor'     => self::TEXT,
+        'Url'          => self::TEXT,
     ];
 
     /**
@@ -53,7 +53,7 @@ final class FieldKinds
      */
     public static function of(string $class): string
     {
-        $short = strrchr($class, '\\');
+        $short = strrchr($class, needle: '\\');
 
         return self::BY_CLASS[false === $short ? $class : substr($short, offset: 1)] ?? self::OTHER;
     }

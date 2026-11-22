@@ -40,7 +40,7 @@ final class ConsentSignalTest extends TestCase
                 . ';'
                 . "window.uetq&&window.uetq.push('consent','update',{ad_storage:g?'granted':'denied'});"
                 . "window.fbq&&window.fbq('consent',g?'grant':'revoke');"
-                . 'window.ttq&&g&&window.ttq.grantConsent();'
+                . 'window.ttq&&(g?window.ttq.grantConsent():window.ttq.revokeConsent());'
                 . '});</script>',
             ConsentSignal::listener([
                 ConsentSignal::Uet,
