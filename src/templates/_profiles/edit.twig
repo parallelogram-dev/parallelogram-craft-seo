@@ -146,13 +146,12 @@
             <hr>
         {% endif %}
 
-        {% set inheritLabel = target.type == 'Section' ? 'Same as the entry type'|t('p-seo') : 'Yes (the default)'|t('p-seo') %}
         {{ forms.selectField({
             label: 'Include in sitemap'|t('p-seo'),
             id: 'sitemap-include',
             name: 'sitemap[include]',
             options: [
-                { label: inheritLabel, value: '' },
+                { label: inherited.label()|t('p-seo'), value: '' },
                 { label: 'Yes'|t('p-seo'), value: '1' },
                 { label: 'No'|t('p-seo'), value: '0' },
             ],

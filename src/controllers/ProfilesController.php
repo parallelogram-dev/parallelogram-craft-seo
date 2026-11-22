@@ -11,6 +11,7 @@ use craft\web\Controller;
 use Exception as PhpException;
 use parallelogram\seo\craft\AvailableTargets;
 use parallelogram\seo\craft\IndexPageLinks;
+use parallelogram\seo\craft\InheritedListing;
 use parallelogram\seo\craft\ProfileForms;
 use parallelogram\seo\craft\ProfileTargets;
 use parallelogram\seo\craft\Services;
@@ -106,6 +107,7 @@ final class ProfilesController extends Controller
             'fields'     => $fields->fields($key),
             'defaults'   => ProfileForms::primaryDefaults(),
             'indexInput' => IndexPageLinks::inputHtml($profile->listing->indexPage ?? ''),
+            'inherited'  => InheritedListing::include($key, $profiles),
             'types'      => SchemaTypeOptions::of(SchemaVocabulary::fromFile(dirname(__DIR__) . self::VOCABULARY)),
         ]);
     }
