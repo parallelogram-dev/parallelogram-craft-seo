@@ -11,13 +11,16 @@ use parallelogram\seo\profiles\ProfileKey;
 use parallelogram\seo\profiles\ProfileTarget;
 
 use function explode;
+use function str_starts_with;
+use function strlen;
+use function substr;
 
 /**
  * What profiles can be attached to, for the profile form, and the names of
  * the things existing profiles are attached to.
  *
- * Commerce product types aren't offered in the form yet; their profiles can
- * be added to project config by hand.
+ * Commerce product types are offered when Commerce is installed; they're
+ * passed in as plain name and UID pairs, so this needn't depend on Commerce.
  *
  * @internal
  */
@@ -27,11 +30,13 @@ final readonly class ProfileTargets
      * @param list<Section> $sections
      * @param list<EntryType> $entryTypes
      * @param list<CategoryGroup> $categoryGroups
+     * @param list<array{name: string, uid: string}> $productTypes
      */
     public function __construct(
         private array $sections,
         private array $entryTypes,
         private array $categoryGroups,
+        private array $productTypes = [],
     ) {}
 
     /**
@@ -95,6 +100,22 @@ final readonly class ProfileTargets
             $options[] = self::option(ProfileTarget::CategoryGroup, $group->name, $group->uid);
         }
 
+        foreach ($this->productTypes as $type) {
+            $options[] = self::option(ProfileTarget::ProductType, $type['name'], $type['uid']);
+        }
+
         return $options;
+    }
+
+    /**
+     * The name of what a key points at without its kind, e.g. "Practice
+     * Page"; its UID when that no longer exists.
+     */
+    public function plainName(ProfileKey $key): string
+    {
+        $prefix = "{$key->target->label()}: ";
+        $name   = $this->name($key);
+
+        return str_starts_with($name, $prefix) ? substr($name, strlen($prefix)) : $key->uid;
     }
 }

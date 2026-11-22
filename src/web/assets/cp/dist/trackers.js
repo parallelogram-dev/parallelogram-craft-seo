@@ -81,8 +81,8 @@ export function grouped(types) {
 /**
  * What a tracker waits for before it loads.
  *
- * @param {{ category: string|null, signal: boolean }} type
- * @param {{ consentEnabled: boolean, useParallelogramJs: boolean }} flags
+ * @param {{ category: string|null }} type
+ * @param {{ consentEnabled: boolean }} flags
  * @returns {string}
  */
 export function consentNote(type, flags) {
@@ -90,7 +90,6 @@ export function consentNote(type, flags) {
   if (!flags.consentEnabled) return 'Loads for every visitor while consent is off';
 
   const kind = type.category === 'analytics' ? 'analytics' : 'advertising';
-  if (type.signal && !flags.useParallelogramJs) return `Starts without cookies until ${kind} consent`;
 
   return `Waits for ${kind} consent`;
 }

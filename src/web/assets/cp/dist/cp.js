@@ -1,7 +1,8 @@
 /**
  * Parallelogram SEO's control panel pages: the site values page (social profiles recognised from
  * their address, business details for local businesses), the tracking page (guided tracker adding,
- * consent filtered to the trackers added) and the root files page (the add-a-file modal).
+ * consent filtered to the trackers added), the root files page (the add-a-file modal) and the
+ * profile pages (profile-editor.js).
  *
  * The logic lives in profiles.js, trackers.js and consent.js, which have their own tests; this
  * module only connects them to the page.
@@ -10,6 +11,7 @@ import { createModal, countLabel, icon } from '@parallelogram/ui-kit/kit.js';
 import { mismatchNotes, prefilledNetwork } from './profiles.js';
 import { consentNote, grouped, readId, statusNote } from './trackers.js';
 import { neededCategories, typesFor } from './consent.js';
+import { initNewProfile, initProfileEditor } from './profile-editor.js';
 
 const t = message => window.Craft?.t?.('p-seo', message) ?? message;
 
@@ -116,7 +118,7 @@ function initTracking() {
   function render() {
     list.replaceChildren(...rows.map(renderRow));
     empty.hidden = rows.length > 0;
-    (count.querySelector('.pk-count') ?? count).textContent = countLabel(rows.length, 0, { one: t('tracker'), many: t('trackers'), empty: t('No trackers yet') });
+    (count.querySelector('.pk-count') ?? count).textContent = rows.length ? countLabel(rows.length, 0, { one: t('tracker'), many: t('trackers') }) : '';
     updateConsent();
   }
 
@@ -295,6 +297,39 @@ function initRootFiles() {
   });
 }
 
+/* Sortable tables: header buttons sort rows by their data-sort-* values; the other column breaks ties */
+
+function initSortableTables() {
+  for (const table of document.querySelectorAll('table[data-p-seo-sortable]')) {
+    const headers = [...table.querySelectorAll('th[data-sort-key]')];
+    const body = table.tBodies[0];
+    if (!body) continue;
+
+    for (const header of headers) {
+      header.querySelector('button')?.addEventListener('click', () => {
+        const key = header.dataset.sortKey;
+        const ascending = header.getAttribute('aria-sort') !== 'ascending';
+        const others = headers.map(other => other.dataset.sortKey).filter(other => other !== key);
+        const value = (row, name) => (row.dataset[`sort${name[0].toUpperCase()}${name.slice(1)}`] ?? '').toLocaleLowerCase();
+
+        const rows = [...body.rows].sort((a, b) => {
+          for (const name of [key, ...others]) {
+            const order = value(a, name).localeCompare(value(b, name));
+            if (order !== 0) return name === key && !ascending ? -order : order;
+          }
+          return 0;
+        });
+
+        body.append(...rows);
+        for (const other of headers) other.setAttribute('aria-sort', other === header ? (ascending ? 'ascending' : 'descending') : 'none');
+      });
+    }
+  }
+}
+
 initValues();
 initTracking();
 initRootFiles();
+initNewProfile();
+initProfileEditor();
+initSortableTables();

@@ -3,8 +3,8 @@
 {% import '_pk/macros' as pk %}
 
 {% set title = '/' ~ file.path %}
-{% set selectedSubnavItem = 'rootFiles' %}
-{% set crumbs = [{ label: 'Root files'|t('p-seo'), url: cpUrl('p-seo/root-files/' ~ site.handle) }] %}
+{% set selectedSubnavItem = 'crawlerFiles' %}
+{% set crumbs = [{ label: 'Site crawler files'|t('p-seo'), url: cpUrl('p-seo/crawler-files/' ~ site.handle) }] %}
 {% set canChangeFiles = currentUser.admin and craft.app.config.general.allowAdminChanges %}
 
 {% block content %}
@@ -22,13 +22,34 @@
     <form method="post" accept-charset="UTF-8" id="p-seo-root-file">
         {{ csrfInput() }}
         {{ actionInput('p-seo/root-file-bodies/save') }}
-        {{ redirectInput('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}
+        {{ redirectInput('p-seo/crawler-files/' ~ site.handle ~ '/' ~ file.handle) }}
         {{ hiddenInput('siteId', site.id) }}
         {{ hiddenInput('handle', file.handle) }}
 
+        {% if help ?? null %}
+            <div class="p-seo-file-help">
+                <p class="p-seo-file-help__summary">{{ help.summary|t('p-seo') }}</p>
+                <details class="p-seo-file-help__details">
+                    <summary>{{ 'How to write it'|t('p-seo') }}</summary>
+                    <ul>
+                        {% for rule in help.rules %}
+                            <li>{{ rule|t('p-seo') }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if help.example %}
+                        <p class="light">{{ 'For example:'|t('p-seo') }}</p>
+                        <pre class="p-seo-file-help__example"><code>{{ help.example }}</code></pre>
+                    {% endif %}
+                    {% if help.guide %}
+                        <p><a href="{{ help.guide }}" target="_blank" rel="noopener" class="go">{{ help.guideLabel|t('p-seo') }}</a></p>
+                    {% endif %}
+                </details>
+            </div>
+        {% endif %}
+
         {{ forms.textareaField({
             label: 'Text on {site}'|t('p-seo', { site: site.name }),
-            instructions: 'What the file says. Leave it empty to stop serving it on this site.'|t('p-seo'),
+            instructions: 'Leave it empty to stop serving it on this site.'|t('p-seo'),
             headingSuffix: pk.info('The text can use Twig, safely limited: siteName, description, sitemapUrl, site.name, site.url, site.handle and site.language, and craft.entries(\'section\', limit) to list a section’s pages (each has title, url, description and updated).'|t('p-seo')),
             id: 'body',
             name: 'body',
@@ -57,7 +78,7 @@
         <form method="post" accept-charset="UTF-8">
             {{ csrfInput() }}
             {{ actionInput('p-seo/root-file-config/save') }}
-            {{ redirectInput('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}
+            {{ redirectInput('p-seo/crawler-files/' ~ site.handle ~ '/' ~ file.handle) }}
             {{ hiddenInput('handle', file.handle) }}
 
             {% if builtIn %}
@@ -97,7 +118,7 @@
         <form method="post" accept-charset="UTF-8">
             {{ csrfInput() }}
             {{ actionInput('p-seo/root-file-config/delete') }}
-            {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+            {{ redirectInput('p-seo/crawler-files/' ~ site.handle) }}
             {{ hiddenInput('handle', file.handle) }}
             <button type="submit" class="btn">{{ builtIn ? 'Restore as shipped'|t('p-seo') : 'Remove file'|t('p-seo') }}</button>
         </form>

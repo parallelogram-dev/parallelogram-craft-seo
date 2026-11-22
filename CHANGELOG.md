@@ -3,11 +3,14 @@
 ## Unreleased
 
 ### Changed
+
+- The Root files section is now called **Site crawler files**, at `admin/p-seo/crawler-files`; its "Add a root file" button reads "Add a file".
 - Site values page in tabs (General, Organisation, Social profiles). The organisation type is a searchable picker grouped into organisations and local businesses, and its name is a pattern (`{siteName}` by default). Social profiles are rows with a network, recognised from the address, and a warning when the address is on another network; they still feed `sameAs`.
 - Local businesses can give an address, phone, email and opening hours, output in the Organization node.
 - Tracking page: **Add a tracker** with a guided, checked ID, trackers grouped into analytics, advertising and behaviour, more than one of the same tracker, IDs kept from pasted snippets, and a line on each saying what consent it waits for and where it's output. `Plugin::EVENT_REGISTER_TRACKER_TYPES` adds tracker types.
-- Consent: plain names for each consent type, presets, only the types the trackers use, and country rows with their own preset. Microsoft Advertising, Meta and TikTok use their own consent signals instead of waiting when ParallelogramJS isn't used.
+- Consent: plain names for each consent type, presets, only the types the trackers use, and country rows with their own preset. Without ParallelogramJS, Microsoft Advertising, Meta and TikTok wait for consent like the other advertising trackers; once loaded, their own consent controls follow later changes, so a withdrawal is honoured.
 - **Load trackers with ParallelogramJS** moved to the plugin's settings, for every site, with the Advanced mode switch.
+- Profiles: listed by what they apply to, with their schema type, sitemap status and warnings; **New profile** chooses its section, entry type, category group or product type once. The editor's title, description and share image are lists of the target's fields to try in order, dragged into place, ending at the site default, beside a live sample of a page. Schema types and properties are picked from a bundled copy of schema.org 30.1 (see THIRD-PARTY-NOTICES.md), with Google's required and recommended properties first and added in one go. Index pages are chosen with Craft's own Link field (an entry, a category or an address) and stored in its value format with UIDs (`{entry:<uid>:url}`); older bare UIDs and URIs still work. "Include in sitemap" offers Yes, No or Same as the entry type. Chains and property lines can still be typed in Advanced mode.
 - Root files: each file's status and an on/off switch per site, **Add a root file** for Android and Apple app links, site verification files and app-ads.txt (and, in Advanced mode, any path), and technical columns in Advanced mode only.
 
 ## 0.1.0 - Unreleased

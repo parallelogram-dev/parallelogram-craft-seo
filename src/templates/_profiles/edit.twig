@@ -1,121 +1,179 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
-{% set title = profile ? 'Edit SEO profile'|t('p-seo') : 'New SEO profile'|t('p-seo') %}
+{% set title = targetName %}
+{% set docTitle = targetName ~ ' – ' ~ 'Profiles'|t('p-seo') %}
 {% set selectedSubnavItem = 'profiles' %}
 {% set fullPageForm = true %}
-{% set crumbs = [{ label: 'SEO profiles'|t('p-seo'), url: cpUrl('p-seo/profiles') }] %}
+{% set crumbs = [{ label: 'Profiles'|t('p-seo'), url: cpUrl('p-seo/profiles') }] %}
+{% set schema = profile ? profile.schema : null %}
+{% set listing = profile ? profile.listing : null %}
+{% set sitemap = listing ? listing.sitemap : null %}
+{% set chains = {
+    title: profile ? profile.chains.title.steps : ['title'],
+    description: profile ? profile.chains.description.steps : ['default'],
+    image: profile ? profile.chains.image.steps : ['default'],
+} %}
+
+{% if profile %}
+    {% set formActions = [{
+        label: 'Delete profile'|t('p-seo'),
+        action: 'p-seo/profiles/delete',
+        redirect: 'p-seo/profiles'|hash,
+        confirm: 'Delete this profile? Its pages go back to their own titles and the site defaults.'|t('p-seo'),
+        destructive: true,
+    }] %}
+{% endif %}
+
+{% block pageTitle %}
+    <h1 id="page-heading" class="screen-title" title="{{ title }}">{{ title }}</h1>
+    <span class="p-seo-pill p-seo-pill--title">{{ target.type|t('p-seo') }}</span>
+{% endblock %}
 
 {% block content %}
+    {{ pk.assets() }}
+    {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
+
+    {{ pk.tabs({
+        page: { label: 'Page details'|t('p-seo') },
+        schema: { label: 'Structured data'|t('p-seo') },
+        listing: { label: 'Sitemap and breadcrumbs'|t('p-seo') },
+    }, 'page', { label: 'Profile'|t('p-seo') }) }}
+
     {{ actionInput('p-seo/profiles/save') }}
     {{ redirectInput('p-seo/profiles') }}
     {{ hiddenInput('id', uid) }}
+    {{ hiddenInput('target', target.value) }}
 
-    {{ forms.selectField({
-        label: 'Applies to'|t('p-seo'),
-        instructions: 'A section’s profile wins over its entry types’ profiles.'|t('p-seo'),
-        id: 'target',
-        name: 'target',
-        options: [{ label: '', value: '' }]|merge(targets.options()),
-        value: profile ? targets.value(profile.key) : '',
-        required: true,
-    }) }}
+    <script type="application/json" data-p-seo-profile-config>{{ {
+        fields: fields,
+        defaults: defaults,
+        target: { type: target.type, single: target.single, elementType: target.elementType, criteria: target.criteria },
+        sample: sample,
+        vocabularyUrl: view.getAssetManager().getPublishedUrl('@parallelogram/seo/web/assets/cp/dist', true, 'schemaorg.json'),
+        valuesUrl: cpUrl('p-seo'),
+    }|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
 
-    {% set chainHelp = 'Field or attribute handles tried in turn, separated by `→`, `->` or commas. `gallery[1]` is the second related asset; `default` is the site default.'|t('p-seo') %}
+    <div id="page" class="p-seo-profile" data-p-seo-profile>
+        <div class="p-seo-profile__lists">
+            <p class="p-seo-lead">
+                {{ 'Each list is tried from the top: the first field with a value is used.'|t('p-seo') }}
+                {{ pk.info('Drag fields into the order to try them. Pages can still set their own title, description and image in their SEO field; these lists are what they get otherwise.'|t('p-seo')) }}
+            </p>
 
-    {{ forms.textField({
-        label: 'Title'|t('p-seo'),
-        instructions: chainHelp,
-        id: 'title',
-        name: 'title',
-        value: profile ? profile.chains.title.toString() : 'title',
-        code: true,
-    }) }}
+            {% for slot, labels in {
+                title: { name: 'Title'|t('p-seo'), noun: '' },
+                description: { name: 'Description'|t('p-seo'), noun: 'Site default description'|t('p-seo') },
+                image: { name: 'Share image'|t('p-seo'), noun: 'Site default image'|t('p-seo') },
+            } %}
+                <section class="p-seo-fallback" data-p-seo-fallback="{{ slot }}"
+                    data-default-label="{{ labels.noun }}"
+                    data-default-set="{{ slot == 'image' ? (defaults.image ? '1' : '0') : (slot == 'description' ? (defaults.description ? '1' : '0') : '1') }}">
+                    <h3 class="p-seo-fallback__heading">{{ labels.name }}</h3>
+                    <ol class="p-seo-fallback__list" data-p-seo-fallback-list aria-label="{{ labels.name }}"></ol>
+                    <div class="p-seo-fallback__tail" data-p-seo-fallback-tail></div>
+                    {{ hiddenInput(slot, chains[slot]|join(' → '), { 'data-p-seo-chain': true }) }}
+                    <div class="p-seo-raw" data-pk-advanced>
+                        <label class="light" for="raw-{{ slot }}">{{ 'As text'|t('p-seo') }}</label>
+                        <input type="text" id="raw-{{ slot }}" class="text code fullwidth" value="{{ chains[slot]|join(' → ') }}" data-p-seo-chain-text placeholder="seoTitle → title">
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
 
-    {{ forms.textField({
-        label: 'Description'|t('p-seo'),
-        id: 'description',
-        name: 'description',
-        value: profile ? profile.chains.description.toString() : 'default',
-        code: true,
-    }) }}
+        <aside class="p-seo-sample" data-p-seo-sample aria-live="polite">
+            <div class="p-seo-sample__head">
+                <strong>{{ 'Live sample'|t('p-seo') }}</strong>
+                {{ pk.info('What a page gets from these lists, worked out as you change them. The page’s own SEO field is left out, so you see the profile alone. Nothing is saved until you press Save.'|t('p-seo')) }}
+                <button type="button" class="btn small" data-p-seo-sample-choose>{{ sample ? 'Choose another'|t('p-seo') : 'Choose a page'|t('p-seo') }}</button>
+            </div>
+            {{ hiddenInput('elementId', sample ? sample.id : '', { 'data-p-seo-sample-id': true }) }}
+            <p class="light p-seo-sample__name" data-p-seo-sample-name>{{ sample ? sample.title : 'No pages to sample yet.'|t('p-seo') }}</p>
+            {% if sample %}<p class="light p-seo-sample__loading" data-p-seo-sample-loading>{{ 'Working it out…'|t('p-seo') }}</p>{% endif %}
+            <div class="p-seo-sample__card" data-p-seo-sample-card hidden>
+                <div class="p-seo-sample__image" data-p-seo-sample-image>{{ pk.icon('image') }}</div>
+                <div class="p-seo-sample__text">
+                    <div class="p-seo-sample__title" data-p-seo-sample-title></div>
+                    <div class="p-seo-sample__url" data-p-seo-sample-url></div>
+                    <div class="p-seo-sample__description" data-p-seo-sample-description></div>
+                </div>
+            </div>
+            <p class="p-seo-sample__notes" data-p-seo-sample-notes></p>
+        </aside>
+    </div>
 
-    {{ forms.textField({
-        label: 'Image'|t('p-seo'),
-        id: 'image',
-        name: 'image',
-        value: profile ? profile.chains.image.toString() : 'default',
-        code: true,
-    }) }}
+    <div id="schema" class="hidden" data-p-seo-schema>
+        <div class="field">
+            <div class="heading">
+                <label for="schemaType">{{ 'What these pages are about'|t('p-seo') }}</label>
+                {{ pk.info('The schema.org type search engines read in the page’s structured data. A page type such as About page or Collection page describes the page itself; any other type describes the thing the page is about, such as a Product or a Place. Leave it empty for a plain web page.'|t('p-seo')) }}
+            </div>
+            {{ pk.select('schemaType', types, schema ? schema.type : null, { id: 'schemaType', placeholder: 'Web page (the default)'|t('p-seo'), ariaLabel: 'Schema type'|t('p-seo'), custom: true }) }}
+        </div>
 
-    {% set schema = profile ? profile.schema : null %}
+        <div class="p-seo-toolbar">
+            <span class="p-seo-toolbar__summary"><strong>{{ 'Properties'|t('p-seo') }}</strong></span>
+            <span class="p-seo-toolbar__hint">
+                {{ 'Name, description, image and address are filled in for you'|t('p-seo') }}
+                {{ pk.info('Each property takes its value from a field on these pages, or a fixed value you type. Properties that hold their own details, such as an offer’s price, open a nested list.'|t('p-seo')) }}
+            </span>
+            <span class="p-seo-toolbar__actions">
+                <button type="button" class="btn" data-p-seo-add-recommended hidden>{{ 'Add Google’s recommended properties'|t('p-seo') }}</button>
+            </span>
+        </div>
 
-    {{ forms.textField({
-        label: 'Schema type'|t('p-seo'),
-        instructions: 'The schema.org type of the page’s main entity, e.g. `Article`, `Product` or `Place`. A page type such as `AboutPage` or `CollectionPage` describes the page itself. Leave blank for a plain `WebPage`.'|t('p-seo'),
-        id: 'schemaType',
-        name: 'schemaType',
-        value: schema ? schema.type : '',
-    }) }}
+        <div class="p-seo-google" data-p-seo-google hidden></div>
+        <div class="p-seo-properties" data-p-seo-properties></div>
+        <button type="button" class="btn dashed add icon" data-p-seo-add-property>{{ 'Add a property'|t('p-seo') }}</button>
 
-    {{ forms.textareaField({
-        label: 'Schema properties'|t('p-seo'),
-        instructions: 'One `property: chain` per line. Dots make nested objects (`offers.price: price`), and a step in quotes is a fixed value (`offers.priceCurrency: "AUD"`). Name, description, image and URL are filled in for you.'|t('p-seo'),
-        id: 'schemaProperties',
-        name: 'schemaProperties',
-        value: schema ? schema.toLines() : '',
-        rows: 6,
-        code: true,
-    }) }}
+        {{ hiddenInput('schemaProperties', schema ? schema.toLines() : '', { 'data-p-seo-properties-input': true }) }}
+        <div class="p-seo-raw" data-pk-advanced>
+            <label class="light" for="raw-properties">{{ 'As text'|t('p-seo') }}</label>
+            <textarea id="raw-properties" class="text code fullwidth" rows="5" data-p-seo-properties-text placeholder="offers.price: price">{{ schema ? schema.toLines() : '' }}</textarea>
+        </div>
+    </div>
 
-    {% set listing = profile ? profile.listing : null %}
+    <div id="listing" class="hidden">
+        {% if not target.single %}
+            <div class="field" data-p-seo-index-page>
+                <div class="heading">
+                    <label>{{ 'Index page'|t('p-seo') }}</label>
+                    {{ pk.info('The listing page shown between Home and these pages in breadcrumbs, e.g. Home › Projects › Church House. Pick an entry or category, or enter the address of a page an entry or category lives at. Its title and address come from the page itself.'|t('p-seo')) }}
+                </div>
+                <div class="input">{{ indexInput|raw }}</div>
+            </div>
+            <hr>
+        {% endif %}
 
-    <hr>
+        {{ forms.selectField({
+            label: 'Include in sitemap'|t('p-seo'),
+            id: 'sitemap-include',
+            name: 'sitemap[include]',
+            options: [
+                { label: inherited.label()|t('p-seo'), value: '' },
+                { label: 'Yes'|t('p-seo'), value: '1' },
+                { label: 'No'|t('p-seo'), value: '0' },
+            ],
+            value: sitemap and sitemap.include is not null ? (sitemap.include ? '1' : '0') : '',
+        }) }}
 
-    {{ forms.textField({
-        label: 'Index page'|t('p-seo'),
-        instructions: 'The page that lists these pages, shown in breadcrumbs between the home page and the page: an entry’s UID, or a URI such as `projects`. Leave blank for none.'|t('p-seo'),
-        id: 'indexPage',
-        name: 'indexPage',
-        value: listing ? listing.indexPage : '',
-        code: true,
-    }) }}
-
-    {% set sitemap = listing ? listing.sitemap : null %}
-    {% set inherit = 'Inherit'|t('p-seo') %}
-
-    {{ forms.selectField({
-        label: 'In the sitemap'|t('p-seo'),
-        instructions: 'An entry type’s setting applies unless its section’s profile sets one. Pages are listed by default.'|t('p-seo'),
-        id: 'sitemap-include',
-        name: 'sitemap[include]',
-        options: [
-            { label: inherit, value: '' },
-            { label: 'Listed'|t('p-seo'), value: '1' },
-            { label: 'Left out'|t('p-seo'), value: '0' },
-        ],
-        value: sitemap and sitemap.include is not null ? (sitemap.include ? '1' : '0') : '',
-    }) }}
-
-    {{ forms.textField({
-        label: 'Sitemap priority'|t('p-seo'),
-        instructions: 'From 0 to 1. Leave blank to inherit, or to leave it out.'|t('p-seo'),
-        id: 'sitemap-priority',
-        name: 'sitemap[priority]',
-        value: sitemap and sitemap.priority is not null ? sitemap.priority : '',
-        size: 4,
-    }) }}
-
-    {{ forms.selectField({
-        label: 'Sitemap change frequency'|t('p-seo'),
-        id: 'sitemap-changefreq',
-        name: 'sitemap[changefreq]',
-        options: [{ label: inherit, value: '' }]|merge(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never']|map((f) => { label: f, value: f })),
-        value: sitemap and sitemap.changeFrequency ? sitemap.changeFrequency.value : '',
-    }) }}
-
-    {% if profile %}
-        <hr>
-        <button type="button" class="btn formsubmit" data-action="p-seo/profiles/delete" data-confirm="{{ 'Delete this profile?'|t('p-seo') }}" data-redirect="{{ 'p-seo/profiles'|hash }}">{{ 'Delete'|t('app') }}</button>
-    {% endif %}
+        <div class="p-seo-pair flex" data-pk-advanced>
+            {{ forms.textField({
+                label: 'Priority'|t('p-seo'),
+                id: 'sitemap-priority',
+                name: 'sitemap[priority]',
+                value: sitemap and sitemap.priority is not null ? sitemap.priority : '',
+                placeholder: '0.5',
+                size: 4,
+            }) }}
+            {{ forms.selectField({
+                label: 'Change frequency'|t('p-seo'),
+                id: 'sitemap-changefreq',
+                name: 'sitemap[changefreq]',
+                options: [{ label: 'Not set'|t('p-seo'), value: '' }]|merge(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never']|map(f => { label: f|t('p-seo')|capitalize, value: f })),
+                value: sitemap and sitemap.changeFrequency ? sitemap.changeFrequency.value : '',
+            }) }}
+        </div>
+    </div>
 {% endblock %}

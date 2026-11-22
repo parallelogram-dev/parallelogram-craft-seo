@@ -2,13 +2,13 @@
 {% import '_includes/forms.twig' as forms %}
 {% import '_pk/macros' as pk %}
 
-{% set title = 'Root files'|t('p-seo') %}
-{% set selectedSubnavItem = 'rootFiles' %}
+{% set title = 'Site crawler files'|t('p-seo') %}
+{% set selectedSubnavItem = 'crawlerFiles' %}
 {% set canChangeFiles = currentUser.admin and craft.app.config.general.allowAdminChanges %}
 
 {% block actionButton %}
     {% if canChangeFiles %}
-        {{ pk.modalButton('p-seo-add-file', 'Add a root file'|t('p-seo'), { class: 'submit add icon' }) }}
+        {{ pk.modalButton('p-seo-add-file', 'Add a file'|t('p-seo'), { class: 'submit add icon' }) }}
     {% endif %}
 {% endblock %}
 
@@ -16,10 +16,10 @@
     {{ pk.assets() }}
     {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
 
-    {% include 'p-seo/_includes/sites' with { site: site, base: 'p-seo/root-files/' } only %}
+    {% include 'p-seo/_includes/sites' with { site: site, base: 'p-seo/crawler-files/' } only %}
 
     <p class="light p-seo-intro">
-        {{ 'Files served from the site’s root, such as robots.txt. robots.txt, humans.txt and llms.txt are on with default text; security.txt and ads.txt are off until they have text.'|t('p-seo') }}
+        {{ 'Small files that search engines, AI tools, ad networks and app stores look for on the site, such as robots.txt.'|t('p-seo') }}
     </p>
 
     <div class="tableview">
@@ -39,7 +39,7 @@
                     {% set status = row.status %}
                     <tr>
                         <th scope="row">
-                            <a class="p-seo-root-files__path" href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}"><code>/{{ file.path }}</code></a>
+                            <a class="p-seo-root-files__path" href="{{ cpUrl('p-seo/crawler-files/' ~ site.handle ~ '/' ~ file.handle) }}"><code>/{{ file.path }}</code></a>
                             <span class="p-seo-key light" data-pk-advanced><code>{{ file.handle }}</code></span>
                             {% if file.handle == 'robots' %}
                                 <p class="light p-seo-root-files__note">{{ 'Blocks every crawler outside the live site, whatever its text says.'|t('p-seo') }}</p>
@@ -54,7 +54,7 @@
                         <td>
                             {{ status.label()|t('p-seo') }}
                             {% if status.value == 'empty' %}
-                                <a class="p-seo-root-files__write" href="{{ cpUrl('p-seo/root-files/' ~ site.handle ~ '/' ~ file.handle) }}">{{ 'Write its text'|t('p-seo') }}</a>
+                                <a class="p-seo-root-files__write" href="{{ cpUrl('p-seo/crawler-files/' ~ site.handle ~ '/' ~ file.handle) }}">{{ 'Write its text'|t('p-seo') }}</a>
                             {% endif %}
                         </td>
                         <td class="thin">
@@ -62,7 +62,7 @@
                                 <form method="post" accept-charset="UTF-8" class="p-seo-root-files__switch">
                                     {{ csrfInput() }}
                                     {{ actionInput('p-seo/root-file-bodies/switch') }}
-                                    {{ redirectInput('p-seo/root-files/' ~ site.handle) }}
+                                    {{ redirectInput('p-seo/crawler-files/' ~ site.handle) }}
                                     {{ hiddenInput('siteId', site.id) }}
                                     {{ hiddenInput('handle', file.handle) }}
                                     {{ hiddenInput('on', status.isOn() ? '' : '1') }}
@@ -71,6 +71,10 @@
                                         <span class="visually-hidden">{{ status.isOn() ? 'On'|t('p-seo') : 'Off'|t('p-seo') }}</span>
                                     </button>
                                 </form>
+                            {% else %}
+                                <span class="pk-switch p-seo-root-files__switch--off" role="switch" aria-checked="false" aria-disabled="true"
+                                    title="{{ 'Add text to switch it on'|t('p-seo') }}"
+                                    aria-label="{{ '/{path} is off until it has text'|t('p-seo', { path: file.path }) }}"></span>
                             {% endif %}
                         </td>
                         <td data-pk-advanced><code>{{ file.contentType }}</code></td>
@@ -90,7 +94,7 @@
     </div>
 
     {% if canChangeFiles %}
-        {% embed '_pk/modal' with { id: 'p-seo-add-file', title: 'Add a root file'|t('p-seo'), primaryLabel: 'Add file'|t('p-seo') } %}
+        {% embed '_pk/modal' with { id: 'p-seo-add-file', title: 'Add a file'|t('p-seo'), primaryLabel: 'Add file'|t('p-seo') } %}
             {% block body %}
                 {% import '_includes/forms.twig' as forms %}
                 <form method="post" accept-charset="UTF-8" class="p-seo-add-file" data-p-seo-add-file>

@@ -10,6 +10,7 @@ use parallelogram\seo\craft\DbRootFileBodies;
 use parallelogram\seo\craft\RootFileLookup;
 use parallelogram\seo\craft\RootFileServices;
 use parallelogram\seo\Plugin;
+use parallelogram\seo\rootfiles\RootFileHelp;
 use parallelogram\seo\rootfiles\RootFiles;
 use parallelogram\seo\rootfiles\RootFileStatus;
 use parallelogram\seo\rootfiles\RootFileTypes;
@@ -53,6 +54,7 @@ final class RootFilePagesController extends Controller
             'saved'    => null !== $saved,
             'builtIn'  => RootFiles::isBuiltIn($file->handle),
             'shadowed' => RootFileLookup::isShadowed($file),
+            'help'     => RootFileHelp::for($file->path),
         ]);
     }
 

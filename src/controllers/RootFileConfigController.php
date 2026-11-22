@@ -68,7 +68,7 @@ final class RootFileConfigController extends Controller
         return $this->asSuccess(
             "/{$draft->file->path} added.",
             redirect: UrlHelper::cpUrl(
-                "p-seo/root-files/{$site->handle}/{$draft->file->handle}",
+                "p-seo/crawler-files/{$site->handle}/{$draft->file->handle}",
                 '' === RootFileTypes::starter($kind) ? null : ['starter' => $kind],
             ),
         );

@@ -94,8 +94,8 @@ describe('consentNote', () => {
     assert.deepEqual([consentNote(ga4, on), consentNote(meta, on)], ['Waits for analytics consent', 'Waits for advertising consent']);
   });
 
-  it('says a signalled tracker starts without cookies when ParallelogramJS is off', () => {
-    assert.equal(consentNote(meta, { ...on, useParallelogramJs: false }), 'Starts without cookies until advertising consent');
+  it('says a tracker with its own consent control still waits when ParallelogramJS is off', () => {
+    assert.equal(consentNote(meta, { ...on, useParallelogramJs: false }), 'Waits for advertising consent');
   });
 });
 

@@ -17,14 +17,15 @@ use const ENT_QUOTES;
  *
  * - Google's tags follow Consent Mode, and Tag Manager, Plausible and
  *   Fathom need no consent, so they load straight away.
- * - Microsoft UET, Meta and TikTok load straight away with their own
- *   consent controls set from the consent given so far
- *   ({@see ConsentSignal}), and a listener passes later changes on.
- * - Everything else is held in an inert `<template data-p-seo-consent="…">`
- *   until a `p-seo:consent` event grants the Consent Mode state its category
- *   needs (`analytics_storage` for `analytics`, `ad_storage` for
- *   `marketing`); {@see loader()} then copies its scripts into the page,
- *   once.
+ * - Every other vendor with a consent category is held in an inert
+ *   `<template data-p-seo-consent="…">` until a `p-seo:consent` event grants
+ *   the Consent Mode state its category needs (`analytics_storage` for
+ *   `analytics`, `ad_storage` for `marketing`); {@see loader()} then copies
+ *   its scripts into the page, once.
+ * - Microsoft UET, Meta and TikTok are held the same way. Their snippets also
+ *   set the vendor's own consent control from the consent given so far
+ *   ({@see ConsentSignal}), and a listener passes later changes on, so a
+ *   visitor who withdraws consent after they've loaded is honoured.
  *
  * No-JavaScript fallbacks are only kept for trackers that need no consent,
  * since the others would load without asking.
@@ -62,18 +63,17 @@ final class ConsentGate
 
     /**
      * The head snippets: Google's tags and trackers without a category as
-     * usual, then trackers with their own consent controls, then every other
-     * vendor held in a template for its category, then the listener and the
-     * loader they need.
+     * usual, then every other vendor held in a template for its category
+     * (with its own consent control set, when it has one), then the listener
+     * and the loader they need.
      *
      * @param list<Tracker> $trackers
      */
     public static function head(array $trackers, string $nonce): string
     {
-        $free     = [];
-        $signals  = [];
-        $signaled = [];
-        $held     = [];
+        $free    = [];
+        $signals = [];
+        $held    = [];
 
         foreach ($trackers as $tracker) {
             $category = GoogleTagSnippet::handles($tracker) ? null : $tracker->type->rules->category;
@@ -85,21 +85,20 @@ final class ConsentGate
                 continue;
             }
 
-            if (null === $signal) {
-                $held[] = self::hold($category, snippet: $tracker->type->headSnippet($tracker->id, nonce: ''));
+            $snippet = $tracker->type->headSnippet($tracker->id, nonce: '');
 
-                continue;
+            if (null !== $signal) {
+                $signals[$signal->value] = $signal;
+                $snippet                 = $signal->patch($snippet);
             }
 
-            $signals[$signal->value] = $signal;
-            $signaled[]              = $signal->patch($tracker->type->headSnippet($tracker->id, $nonce));
+            $held[] = self::hold($category, $snippet);
         }
 
         $parts = [
             VendorSnippets::head($free, $nonce),
-            ...$signaled,
-            ConsentSignal::listener(array_values($signals), $nonce),
             ...$held,
+            ConsentSignal::listener(array_values($signals), $nonce),
             [] === $held ? '' : self::loader($nonce),
         ];
 
