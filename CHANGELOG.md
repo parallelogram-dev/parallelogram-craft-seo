@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.4 - 2026-11-23
+
+### Fixed
+- Only headings and other short pieces before a text's first real paragraph are left out of descriptions; short pieces after it, such as the items of a list the paragraph introduces, are kept. Run `php craft clear-caches/all` after updating.
+
 ## 0.1.3 - 2026-11-23
 
 ### Fixed

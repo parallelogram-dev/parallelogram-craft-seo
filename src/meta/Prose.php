@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\seo\meta;
 
-use function array_filter;
-use function array_values;
+use function array_slice;
 use function html_entity_decode;
 use function implode;
 use function mb_strlen;
@@ -18,10 +17,10 @@ use const ENT_QUOTES;
 
 /**
  * The prose in a page's text, for its description: markup is read paragraph
- * by paragraph, and short pieces such as headings and labels are left out
- * when there is a real paragraph, so a page built from blocks is described
- * by its text rather than its first heading. When nothing is long enough to
- * count as a paragraph, every piece is kept.
+ * by paragraph, and short pieces such as headings and labels before the
+ * first real paragraph are left out, so a page built from blocks is
+ * described by its text rather than its first heading. When nothing is long
+ * enough to count as a paragraph, every piece is kept.
  *
  * @api
  */
@@ -70,8 +69,10 @@ final class Prose
     }
 
     /**
-     * The real paragraphs among some pieces, joined, or every piece when none
-     * is long enough to count; null when there are none.
+     * The pieces from the first real paragraph on, joined: headings and
+     * labels before it are left out, while short pieces after it (the items
+     * of a list it introduces, say) are kept. With no real paragraph, every
+     * piece; null when there are none.
      *
      * @param list<string> $pieces
      */
@@ -81,12 +82,13 @@ final class Prose
             return null;
         }
 
-        $paragraphs = array_values(array_filter(
-            $pieces,
-            static fn(string $piece): bool => mb_strlen($piece) >= self::PARAGRAPH,
-        ));
+        foreach ($pieces as $index => $piece) {
+            if (mb_strlen($piece) >= self::PARAGRAPH) {
+                return implode(' ', array_slice($pieces, $index));
+            }
+        }
 
-        return implode(' ', [] === $paragraphs ? $pieces : $paragraphs);
+        return implode(' ', $pieces);
     }
 
     /**

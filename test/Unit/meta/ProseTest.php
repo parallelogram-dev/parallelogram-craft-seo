@@ -34,6 +34,10 @@ final class ProseTest extends TestCase
                 'Mary Digiglio recognised in Doyles Guide as a Recommended: Property Lawyer, 2022',
             ],
             'list items as pieces'            => ["<ul><li>One</li><li>{$paragraph}</li></ul>", $paragraph],
+            'short pieces after a paragraph'  => [
+                "<h2>Awards</h2><p>{$paragraph}</p><ul><li>NSW, 2022</li></ul>",
+                "{$paragraph} NSW, 2022",
+            ],
             'inline markup kept together'     => ['<p>Fish &amp; <b>chips</b></p>', 'Fish & chips'],
             'plain text'                      => ['Just words', 'Just words'],
             'nothing'                         => ['<p> </p>', ''],
