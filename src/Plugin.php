@@ -92,13 +92,13 @@ final class Plugin extends BasePlugin
 
     public static function registerCpRoutes(RegisterUrlRulesEvent $event): void
     {
-        $event->rules['p-seo']                                              = 'p-seo/values/edit';
-        $event->rules['p-seo/values/<site:{handle}>']                       = 'p-seo/values/edit';
-        $event->rules['p-seo/tracking']                                     = 'p-seo/tracking/edit';
-        $event->rules['p-seo/tracking/<site:{handle}>']                     = 'p-seo/tracking/edit';
-        $event->rules['p-seo/profiles']                                     = 'p-seo/profiles/index';
-        $event->rules['p-seo/profiles/new']                                 = 'p-seo/profiles/edit';
-        $event->rules['p-seo/profiles/<uid:{uid}>']                         = 'p-seo/profiles/edit';
+        $event->rules['p-seo']                                                 = 'p-seo/values/edit';
+        $event->rules['p-seo/values/<site:{handle}>']                          = 'p-seo/values/edit';
+        $event->rules['p-seo/tracking']                                        = 'p-seo/tracking/edit';
+        $event->rules['p-seo/tracking/<site:{handle}>']                        = 'p-seo/tracking/edit';
+        $event->rules['p-seo/profiles']                                        = 'p-seo/profiles/index';
+        $event->rules['p-seo/profiles/new']                                    = 'p-seo/profiles/edit';
+        $event->rules['p-seo/profiles/<uid:{uid}>']                            = 'p-seo/profiles/edit';
         $event->rules['p-seo/crawler-files']                                   = 'p-seo/root-file-pages/index';
         $event->rules['p-seo/crawler-files/<site:{handle}>']                   = 'p-seo/root-file-pages/index';
         $event->rules['p-seo/crawler-files/<site:{handle}>/<handle:{handle}>'] = 'p-seo/root-file-pages/edit';

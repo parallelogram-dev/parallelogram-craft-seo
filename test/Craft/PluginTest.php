@@ -50,13 +50,13 @@ final class PluginTest extends TestCase
 
         static::assertSame(
             [
-                'p-seo'                                              => 'p-seo/values/edit',
-                'p-seo/values/<site:{handle}>'                       => 'p-seo/values/edit',
-                'p-seo/tracking'                                     => 'p-seo/tracking/edit',
-                'p-seo/tracking/<site:{handle}>'                     => 'p-seo/tracking/edit',
-                'p-seo/profiles'                                     => 'p-seo/profiles/index',
-                'p-seo/profiles/new'                                 => 'p-seo/profiles/edit',
-                'p-seo/profiles/<uid:{uid}>'                         => 'p-seo/profiles/edit',
+                'p-seo'                                                 => 'p-seo/values/edit',
+                'p-seo/values/<site:{handle}>'                          => 'p-seo/values/edit',
+                'p-seo/tracking'                                        => 'p-seo/tracking/edit',
+                'p-seo/tracking/<site:{handle}>'                        => 'p-seo/tracking/edit',
+                'p-seo/profiles'                                        => 'p-seo/profiles/index',
+                'p-seo/profiles/new'                                    => 'p-seo/profiles/edit',
+                'p-seo/profiles/<uid:{uid}>'                            => 'p-seo/profiles/edit',
                 'p-seo/crawler-files'                                   => 'p-seo/root-file-pages/index',
                 'p-seo/crawler-files/<site:{handle}>'                   => 'p-seo/root-file-pages/index',
                 'p-seo/crawler-files/<site:{handle}>/<handle:{handle}>' => 'p-seo/root-file-pages/edit',
