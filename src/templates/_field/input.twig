@@ -35,7 +35,7 @@
 
     {{ forms.textField({
         label: 'Title'|t('p-seo'),
-        instructions: 'Replaces the title the fallbacks find. The site’s title pattern still applies.'|t('p-seo'),
+        instructions: 'Leave blank to use the page’s own title. The site’s title pattern still applies.'|t('p-seo'),
         id: id ~ '-title',
         name: field.handle ~ '[title]',
         value: values.texts.title,
@@ -61,7 +61,7 @@
 
     {{ forms.textField({
         label: 'Sharing title'|t('p-seo'),
-        instructions: 'For Open Graph and Twitter cards, when it should differ from the title.'|t('p-seo'),
+        instructions: 'Used when the page is shared on social media, if it should differ from the title.'|t('p-seo'),
         id: id ~ '-ogTitle',
         name: field.handle ~ '[ogTitle]',
         value: values.texts.ogTitle,
