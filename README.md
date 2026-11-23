@@ -431,4 +431,4 @@ The console commands are tested by running them as separate processes, so their 
 
 ## Licence
 
-Proprietary (the Craft License). See [LICENSE.md](LICENSE.md).
+The Craft Licence. See [LICENSE.md](LICENSE.md).
