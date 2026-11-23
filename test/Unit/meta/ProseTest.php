@@ -28,11 +28,15 @@ final class ProseTest extends TestCase
         return [
             'a heading before a paragraph' => ["<h1>Biography</h1><p>{$paragraph}</p>", $paragraph],
             'short pieces kept alone'      => ['<h2>Terms</h2><p>Read these.</p>', 'Terms Read these.'],
-            'paragraphs joined'    => ["<p>{$paragraph}</p><br><p>{$paragraph}</p>", "{$paragraph} {$paragraph}"],
-            'list items as pieces' => ["<ul><li>One</li><li>{$paragraph}</li></ul>", $paragraph],
-            'inline markup kept together' => ['<p>Fish &amp; <b>chips</b></p>', 'Fish & chips'],
-            'plain text'                  => ['Just words', 'Just words'],
-            'nothing'                     => ['<p> </p>', ''],
+            'paragraphs joined' => ["<p>{$paragraph}</p><br><p>{$paragraph}</p>", "{$paragraph} {$paragraph}"],
+            'a line break within a paragraph' => [
+                '<p>Mary Digiglio recognised in Doyles Guide as a Recommended:<br>Property Lawyer, 2022</p>',
+                'Mary Digiglio recognised in Doyles Guide as a Recommended: Property Lawyer, 2022',
+            ],
+            'list items as pieces'            => ["<ul><li>One</li><li>{$paragraph}</li></ul>", $paragraph],
+            'inline markup kept together'     => ['<p>Fish &amp; <b>chips</b></p>', 'Fish & chips'],
+            'plain text'                      => ['Just words', 'Just words'],
+            'nothing'                         => ['<p> </p>', ''],
         ];
     }
 

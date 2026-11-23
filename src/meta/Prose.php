@@ -34,9 +34,10 @@ final class Prose
     public const int PARAGRAPH = 50;
 
     /**
-     * Tags that start or end a block of text.
+     * Tags that start or end a block of text. A line break (`<br>`) isn't one:
+     * it stays within its paragraph, read as a space.
      */
-    private const string BLOCK_TAGS = '/<\s*\/?\s*(?:p|h[1-6]|li|ul|ol|div|blockquote|br|tr|td|th|figcaption|section|article|header|footer)\b[^>]*>/i';
+    private const string BLOCK_TAGS = '/<\s*\/?\s*(?:p|h[1-6]|li|ul|ol|div|blockquote|tr|td|th|figcaption|section|article|header|footer)\b[^>]*>/i';
 
     /**
      * The prose of some markup.

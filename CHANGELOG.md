@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.3 - 2026-11-23
+
+### Fixed
+- A line break (`<br>`) reads as a space within its paragraph rather than ending it, so text after a line break is no longer dropped as a short piece. Run `php craft clear-caches/all` after updating.
+
 ## 0.1.2 - 2026-11-23
 
 ### Fixed
