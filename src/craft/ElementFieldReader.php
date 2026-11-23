@@ -12,6 +12,7 @@ use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Override;
 use parallelogram\seo\meta\FieldReaderInterface;
+use parallelogram\seo\meta\Prose;
 use parallelogram\seo\profiles\Step;
 use Stringable;
 
@@ -25,8 +26,10 @@ use function is_string;
  * fields, and related elements (`gallery[1]` is the second related asset).
  * Markup is stripped from text and a date is written in ISO 8601 (as
  * schema.org expects). A related element gives its title; one without a
- * title, such as a Matrix block, gives the text of its fields, and a step
- * that names no index joins every such block.
+ * title, or a block nested in the element (a Matrix block), gives the
+ * text of its fields, and a step that names no index joins every such
+ * block. Headings and other short pieces are left out of text when there is
+ * a real paragraph ({@see ElementText}).
  *
  * @internal
  */
@@ -59,7 +62,14 @@ final readonly class ElementFieldReader implements FieldReaderInterface
      */
     private static function item(mixed $first, ElementQueryInterface|Collection|null $list): ?string
     {
-        if (null === $list || ! $first instanceof ElementInterface || null !== ElementText::title($first)) {
+        if (
+            null === $list
+            || ! $first instanceof ElementInterface
+            || (
+                ! ElementText::isBlock($first)
+                && null !== ElementText::title($first)
+            )
+        ) {
             return self::plain($first, step: null);
         }
 
@@ -85,13 +95,13 @@ final readonly class ElementFieldReader implements FieldReaderInterface
         $whole = true !== $step?->indexed;
 
         return match (true) {
-            is_string($value)                       => ElementText::stripped($value),
+            is_string($value)                       => Prose::of($value),
             is_int($value) || is_float($value)      => (string) $value,
             $value instanceof DateTimeInterface     => $value->format(DateTimeInterface::ATOM),
             $value instanceof ElementInterface      => ElementText::of($value),
             $value instanceof ElementQueryInterface => self::item($value->nth($index), $whole ? $value : null),
             $value instanceof Collection            => self::item($value->get($index), $whole ? $value : null),
-            $value instanceof Stringable            => ElementText::stripped((string) $value),
+            $value instanceof Stringable            => Prose::of((string) $value),
             default                                 => null,
         };
     }

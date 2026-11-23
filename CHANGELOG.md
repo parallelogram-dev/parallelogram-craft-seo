@@ -1,5 +1,16 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.1 - 2026-11-23
+
+### Fixed
+- A fallback chain step that names a Matrix field reads its blocks' text even when the blocks have titles (Craft 5 Matrix blocks are nested entries and often do). Before, a page whose first block had a title was described by that title alone. Related entries still read as their titles.
+- Text from markup is read paragraph by paragraph: headings and other pieces under 50 characters are left out when the text has a real paragraph, so a page built from blocks is described by its prose rather than its first heading. With no paragraph that long, every piece is used as before.
+- Option fields in blocks (dropdowns, radio buttons, checkboxes and the like) are no longer read as text, so a heading-size option such as `h1` doesn't appear in descriptions.
+
+### Changed
+- `parallelogram\seo\meta\Prose` holds the paragraph handling.
+- Cached meta keeps the old descriptions until caches are cleared: run `php craft clear-caches/all` after updating.
+
 ## 0.1.0 - 2026-11-23
 
 ### Changed

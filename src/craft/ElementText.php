@@ -5,26 +5,37 @@ declare(strict_types=1);
 namespace parallelogram\seo\craft;
 
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
+use craft\fields\BaseOptionsField;
+use parallelogram\seo\meta\Prose;
 use parallelogram\seo\support\Read;
 
-use function html_entity_decode;
-use function implode;
+use function array_keys;
+use function array_merge;
+use function in_array;
 use function is_string;
-use function preg_replace;
 use function trim;
 
-use const ENT_HTML5;
-use const ENT_QUOTES;
-
 /**
- * Plain text from markup and from elements. An element reads as its title;
- * one without a title, such as a Matrix block, reads as the text of its own
- * fields, the way SEOmatic summarised them.
+ * Plain text from elements. An element reads as its title; a block nested
+ * in its owner (Craft 5's Matrix blocks, titled or not) or an element
+ * without a title reads as the prose of its own fields ({@see Prose}), the
+ * way SEOmatic summarised them. Option fields (dropdowns and the like) hold
+ * settings, not text, so they are never read.
  *
  * @internal
  */
 final class ElementText
 {
+    /**
+     * Whether an element is a block nested in its owner, such as a Matrix
+     * block in Craft 5, which reads as its fields even when it has a title.
+     */
+    public static function isBlock(ElementInterface $element): bool
+    {
+        return $element instanceof NestedElementInterface && null !== $element->getOwnerId();
+    }
+
     /**
      * The field text of every element in a list, joined: the blocks of a
      * Matrix field read as one passage.
@@ -33,38 +44,18 @@ final class ElementText
      */
     public static function joined(array $elements): ?string
     {
-        $texts = [];
+        $pieces = [];
 
         foreach ($elements as $element) {
-            $text = self::fields($element);
-
-            if (null === $text) {
-                continue;
-            }
-
-            $texts[] = $text;
+            $pieces[] = self::fields($element);
         }
 
-        return [] === $texts ? null : implode(' ', $texts);
+        return Prose::passage(array_merge(...$pieces));
     }
 
     public static function of(ElementInterface $element): ?string
     {
-        return self::title($element) ?? self::fields($element);
-    }
-
-    /**
-     * Markup removed, entities decoded and whitespace collapsed.
-     */
-    public static function stripped(string $html): string
-    {
-        $text = html_entity_decode(
-            (string) preg_replace('/<[^>]*>/', replacement: ' ', subject: $html),
-            ENT_QUOTES | ENT_HTML5,
-            encoding: 'UTF-8',
-        );
-
-        return trim((string) preg_replace('/\s+/u', replacement: ' ', subject: $text));
+        return (self::isBlock($element) ? null : self::title($element)) ?? Prose::passage(self::fields($element));
     }
 
     /**
@@ -77,20 +68,46 @@ final class ElementText
         return is_string($title) && '' !== trim($title) ? $title : null;
     }
 
-    private static function fields(ElementInterface $element): ?string
+    /**
+     * The pieces of text in an element's fields, paragraph by paragraph.
+     *
+     * @return list<string>
+     */
+    private static function fields(ElementInterface $element): array
     {
-        $texts = [];
+        $pieces  = [];
+        $options = self::optionHandles($element);
+        $values  = $element->getSerializedFieldValues();
 
-        foreach (Read::strings($element->getSerializedFieldValues()) as $html) {
-            $text = self::stripped($html);
-
-            if ('' === $text) {
+        foreach (array_keys($values) as $handle) {
+            if (in_array($handle, $options, strict: true)) {
                 continue;
             }
 
-            $texts[] = $text;
+            $pieces[] = Prose::paragraphs(Read::string($values[$handle] ?? null));
         }
 
-        return [] === $texts ? null : implode(' ', $texts);
+        return array_merge(...$pieces);
+    }
+
+    /**
+     * The handles of an element's option fields (dropdowns, radio buttons,
+     * checkboxes and the like), whose values are settings rather than text.
+     *
+     * @return list<string>
+     */
+    private static function optionHandles(ElementInterface $element): array
+    {
+        $handles = [];
+
+        foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+            if (! $field instanceof BaseOptionsField) {
+                continue;
+            }
+
+            $handles[] = (string) $field->handle;
+        }
+
+        return $handles;
     }
 }

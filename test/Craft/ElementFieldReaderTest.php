@@ -14,13 +14,16 @@ use Illuminate\Support\Collection;
 use Override;
 use parallelogram\seo\craft\ElementFieldReader;
 use parallelogram\seo\craft\ElementText;
+use parallelogram\seo\meta\Prose;
 use parallelogram\seo\test\TestAsset\Fake\BlockElement;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
+use parallelogram\seo\test\TestAsset\Fake\NestedBlockElement;
 use parallelogram\seo\test\Trait\UsesCraftAppTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 use Twig\Markup;
@@ -30,6 +33,7 @@ use Twig\Markup;
  */
 #[CoversClass(ElementFieldReader::class)]
 #[CoversClass(ElementText::class)]
+#[UsesClass(Prose::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class ElementFieldReaderTest extends TestCase
@@ -59,6 +63,25 @@ final class ElementFieldReaderTest extends TestCase
                 'Named',
             ],
             'a list of text gives its first'   => [new Collection(['a', 'b']), 'value', 'a'],
+            'option fields are not text'       => [
+                new Collection([
+                    new NestedBlockElement(['heading' => 'Chronology', 'headingTag' => 'h1'], dropdowns: [
+                        'headingTag',
+                    ]),
+                ]),
+                'value',
+                'Chronology',
+            ],
+            'nested blocks read as their text' => [
+                new Collection([
+                    new NestedBlockElement(['heading' => 'About the Archive'], 'About the Archive'),
+                    new NestedBlockElement([
+                        'body' => '<p>The archive holds over 250 printed colour images and 100 prints.</p>',
+                    ], 'Intro'),
+                ]),
+                'value',
+                'The archive holds over 250 printed colour images and 100 prints.',
+            ],
         ];
     }
 
@@ -71,6 +94,12 @@ final class ElementFieldReaderTest extends TestCase
     {
         return [
             'markup stripped'   => ['<p>Fish &amp; <b>chips</b></p>', 'value', 'Fish & chips'],
+            'headings skipped'  => [
+                '<h2>Biography</h2><p>Beginning in the early 1980s, Williams documented the streets.</p>',
+                'value',
+                'Beginning in the early 1980s, Williams documented the streets.',
+            ],
+            'short text kept'   => ['<h2>Terms</h2><p>Read these.</p>', 'value', 'Terms Read these.'],
             'integer'           => [12, 'value', '12'],
             'float'             => [1.5, 'value', '1.5'],
             'date'              => [
