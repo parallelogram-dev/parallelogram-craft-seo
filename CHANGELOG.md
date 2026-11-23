@@ -1,6 +1,6 @@
 # Release Notes for Parallelogram SEO
 
-## Unreleased
+## 0.1.0 - 2026-11-23
 
 ### Changed
 
@@ -13,7 +13,6 @@
 - Profiles: listed by what they apply to, with their schema type, sitemap status and warnings; **New profile** chooses its section, entry type, category group or product type once. The editor's title, description and share image are lists of the target's fields to try in order, dragged into place, ending at the site default, beside a live sample of a page. Schema types and properties are picked from a bundled copy of schema.org 30.1 (see THIRD-PARTY-NOTICES.md), with Google's required and recommended properties first and added in one go. Index pages are chosen with Craft's own Link field (an entry, a category or an address) and stored in its value format with UIDs (`{entry:<uid>:url}`); older bare UIDs and URIs still work. "Include in sitemap" offers Yes, No or Same as the entry type. Chains and property lines can still be typed in Advanced mode.
 - Root files: each file's status and an on/off switch per site, **Add a root file** for Android and Apple app links, site verification files and app-ads.txt (and, in Advanced mode, any path), and technical columns in Advanced mode only.
 
-## 0.1.0 - Unreleased
 
 ### Added
 - Profiles in project config: fallback chains for the title, description and image of each section, entry type, category group or Commerce product type, plus a schema type and property mapping for JSON-LD. A section's profile wins over its entry type's. Changes, including those applied on deploy, purge the pages they affect.
