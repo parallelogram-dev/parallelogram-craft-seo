@@ -79,6 +79,15 @@ final class IdentityTest extends TestCase
     }
 
     #[Test]
+    public function readsATypeOfNoneAsAnOrganization(): void
+    {
+        static::assertSame(
+            [Identity::DEFAULT_TYPE, Identity::DEFAULT_TYPE],
+            [Identity::fromArray(['type' => 'none'])->type, Identity::fromArray(['type' => ' None '])->type],
+        );
+    }
+
+    #[Test]
     public function roundTripsThroughAnArray(): void
     {
         $data = [

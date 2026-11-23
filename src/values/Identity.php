@@ -6,6 +6,8 @@ namespace parallelogram\seo\values;
 
 use parallelogram\seo\support\Read;
 
+use function in_array;
+use function strtolower;
 use function strtr;
 use function trim;
 
@@ -39,8 +41,10 @@ final readonly class Identity
 
     /**
      * Reads identity values from a form, an export file or a database row.
-     * A blank type or name falls back to the default; profiles may also be
-     * the `sameAs` list or text saved before profiles had a network.
+     * A blank type or name falls back to the default, as does a type of
+     * `none` (SEOmatic's word for an unset type, which imports carried
+     * over); profiles may also be the `sameAs` list or text saved before
+     * profiles had a network.
      *
      * @param array<array-key, mixed> $data
      */
@@ -50,7 +54,7 @@ final readonly class Identity
         $name = trim(Read::string($data['name'] ?? null));
 
         return new self(
-            '' === $type ? self::DEFAULT_TYPE : $type,
+            in_array(strtolower($type), ['', 'none'], strict: true) ? self::DEFAULT_TYPE : $type,
             '' === $name ? self::DEFAULT_NAME : $name,
             Read::int($data['logoId'] ?? null),
             Presence::fromArray($data),

@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.2 - 2026-11-23
+
+### Fixed
+- An organisation type of `none` reads as `Organization`. SEOmatic stores `none` for an unset type and imports carried it over, so the JSON-LD said `"@type": "none"`. Run `php craft clear-caches/all` after updating.
+
 ## 0.1.1 - 2026-11-23
 
 ### Fixed
