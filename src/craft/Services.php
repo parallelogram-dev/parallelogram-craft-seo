@@ -14,6 +14,7 @@ use parallelogram\seo\meta\ElementResolver;
 use parallelogram\seo\meta\MetaBuilder;
 use parallelogram\seo\models\Settings;
 use parallelogram\seo\support\Read;
+use parallelogram\seo\values\SiteNameFallback;
 use parallelogram\seo\values\SiteValuesEditor;
 use yii\caching\CacheInterface;
 
@@ -86,7 +87,10 @@ final class Services
         $cache     = new TaggedCache(new YiiTaggedStore(self::cache(), keyPrefix: 'p-seo:'), $collector);
 
         return new SeoService(
-            new DbSiteValuesRepository(),
+            new SiteNameFallback(
+                new DbSiteValuesRepository(),
+                static fn(int $siteId): string => (string) $app->getSites()->getSiteById($siteId)?->getName(),
+            ),
             new ResolvedElements(
                 new ElementInputs(
                     self::profiles(),

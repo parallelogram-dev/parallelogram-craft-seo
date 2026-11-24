@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.5 - 2026-11-24
+
+### Fixed
+- A site whose SEO site name is blank is named after the Craft site in titles, descriptions, `og:site_name` and the home breadcrumb, so a new site's title no longer ends with a dangling separator ("Homepage |") before its SEO settings are filled in. The settings still show the field blank. Run `php craft clear-caches/all` after updating.
+
 ## 0.1.4 - 2026-11-23
 
 ### Fixed
