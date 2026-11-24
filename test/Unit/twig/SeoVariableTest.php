@@ -158,9 +158,12 @@ final class SeoVariableTest extends TestCase
      * @throws JsonException
      */
     #[Test]
-    public function outputsTrackingBlocksForTheBody(): void
+    public function outputsTrackingBlocksForTheBodyWithParallelogramJs(): void
     {
-        $variable = self::variable(tracking: new TrackingOutput([new Tracker(Provider::Clarity->type(), 'abcd1234')]));
+        $variable = self::variable(tracking: new TrackingOutput([new Tracker(
+            Provider::Clarity->type(),
+            'abcd1234',
+        )], useParallelogramJs: true));
 
         static::assertSame(
             '<script type="application/json" data-defer-tracker="clarity">{"id":"abcd1234"}</script>',

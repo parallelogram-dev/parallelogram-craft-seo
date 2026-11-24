@@ -338,7 +338,7 @@ The pattern is matched against the whole ID, and each `extract` pattern's first 
 
 ### With ParallelogramJS
 
-Call `seo.trackingBody()` at the end of the body, inside the element ParallelogramJS observes:
+Turn on **Load trackers with ParallelogramJS** only once the site registers the DeferTracker adapters; until then nothing loads. Call `seo.trackingBody()` at the end of the body, inside the element ParallelogramJS observes:
 
 ```twig
     {{ seo.trackingBody() }}
@@ -349,7 +349,7 @@ It outputs a DeferTracker block per tracker, such as `<script type="application/
 
 ### Without ParallelogramJS
 
-Turn off **Load trackers with ParallelogramJS** in the plugin's settings (it applies to every site). `seo()` then outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
+This is the default: **Load trackers with ParallelogramJS** is off unless turned on in the plugin's settings (it applies to every site). `seo()` outputs each vendor's own snippet in the head, with GA4 and Google Ads sharing one gtag.js loader, and `seo.trackingBody()` outputs the no-JavaScript fallbacks for Tag Manager, Meta, Pinterest and LinkedIn.
 
 With Consent Mode off, they all load straight away. With it on, Google's tags follow Consent Mode, and every other vendor with a consent category waits, as ParallelogramJS trackers do. Microsoft Advertising (UET), Meta and TikTok wait too; once they've loaded, their own consent controls are kept in step with the visitor's choice, so withdrawing consent later is honoured:
 

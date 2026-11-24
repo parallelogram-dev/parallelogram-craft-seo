@@ -92,7 +92,7 @@ final class PluginTest extends TestCase
         )])));
         $view    = self::view();
         $offLive = $view->renderString('{{ seo.trackingBody() }}');
-        $this->plugin()->setSettings(['liveEnvironment' => Craft::$app->env ?? '']);
+        $this->plugin()->setSettings(['liveEnvironment' => Craft::$app->env ?? '', 'useParallelogramJs' => true]);
 
         static::assertSame(
             ['', '<script type="application/json" data-defer-tracker="ga4">{"id":"G-ABC123"}</script>'],

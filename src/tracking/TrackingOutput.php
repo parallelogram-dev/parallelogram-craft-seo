@@ -26,7 +26,7 @@ final readonly class TrackingOutput
     public function __construct(
         public array $trackers,
         public Consent $consent = new Consent(),
-        public bool $useParallelogramJs = true,
+        public bool $useParallelogramJs = false,
     ) {}
 
     public static function for(Tracking $tracking, TrackerTypes $types, bool $useParallelogramJs): self

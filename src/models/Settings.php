@@ -56,9 +56,11 @@ final class Settings extends Model
     /**
      * Whether trackers are output as ParallelogramJS DeferTracker blocks,
      * which it loads after the first interaction, rather than as each
-     * vendor's own snippet.
+     * vendor's own snippet. Off by default: DeferTracker needs
+     * `seo.trackingBody()` and the site's JavaScript adapters, and without
+     * them nothing would load.
      */
-    public bool $useParallelogramJs = true;
+    public bool $useParallelogramJs = false;
 
     /**
      * Whether pages in more than one site get an `x-default` hreflang link

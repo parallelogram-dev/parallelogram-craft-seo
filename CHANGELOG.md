@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.6 - 2026-11-24
+
+### Changed
+- **Load trackers with ParallelogramJS** is off by default, so trackers are output as each vendor's own snippet unless a site turns it on. With it on, trackers wait for ParallelogramJS's DeferTracker, which needs `seo.trackingBody()` and the site's JavaScript adapters; sites without them output no analytics at all. Sites that saved the setting keep their choice.
+
 ## 0.1.5 - 2026-11-24
 
 ### Fixed
