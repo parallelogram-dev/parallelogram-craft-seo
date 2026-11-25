@@ -42,6 +42,18 @@ final class ChainResolverTest extends TestCase
     }
 
     #[Test]
+    public function listsEveryAssetFoundInChainOrderOnce(): void
+    {
+        $fields = new ArrayFields(assets: ['hero' => 3, 'gallery[0]' => 9, 'logo' => 4]);
+
+        static::assertSame([3, 9, 4], ChainResolver::assetIds(
+            new Chain(['missing', 'hero', 'default', 'gallery[0]', 'logo']),
+            $fields,
+            default: 9,
+        ));
+    }
+
+    #[Test]
     public function skipsBlankTextToTheNextStep(): void
     {
         $fields = new ArrayFields(['seoTitle' => '   ', 'title' => 'Church House']);

@@ -87,6 +87,23 @@ trait UsesCraftAppTrait
     }
 
     /**
+     * Saves an SVG, which social networks can't show as a sharing image.
+     *
+     * @throws Exception
+     * @throws Throwable
+     */
+    protected function makeSvg(): Asset
+    {
+        $path = sys_get_temp_dir() . '/' . uniqid('p-seo-', more_entropy: true) . '.svg';
+        file_put_contents(
+            $path,
+            data: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200"/></svg>',
+        );
+
+        return $this->saveFile($path, filename: 'logo.svg');
+    }
+
+    /**
      * Saves a text file into the test volume.
      *
      * @throws Exception When the asset can't be saved.

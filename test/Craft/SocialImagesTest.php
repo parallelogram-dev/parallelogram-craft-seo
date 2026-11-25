@@ -121,6 +121,18 @@ final class SocialImagesTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function givesNothingForAnSvg(): void
+    {
+        self::configureImages();
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, [self::class, 'transformUrl']);
+
+        static::assertNull((new SocialImages('social'))->image((int) $this->makeSvg()->id));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function givesNothingWhenATransformHasNoUrl(): void
     {
         static::assertNull((new SocialImages('social'))->image((int) $this->makeImage()->id));

@@ -14,6 +14,7 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 use function is_object;
+use function strtolower;
 use function trim;
 
 /**
@@ -35,9 +36,16 @@ final readonly class SocialImages implements SocialImageSourceInterface
         private string $altField = '',
     ) {}
 
+    /**
+     * An image asset social networks can show: not an SVG, which they reject.
+     */
     private static function imageAsset(mixed $value): ?Asset
     {
-        return $value instanceof Asset && Asset::KIND_IMAGE === $value->kind ? $value : null;
+        return $value instanceof Asset
+        && Asset::KIND_IMAGE === $value->kind
+        && 'svg' !== strtolower($value->getExtension())
+            ? $value
+            : null;
     }
 
     private static function object(mixed $value): ?object

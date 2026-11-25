@@ -6,6 +6,7 @@ namespace parallelogram\seo\meta;
 
 use parallelogram\seo\profiles\Chain;
 
+use function in_array;
 use function preg_replace;
 use function trim;
 
@@ -27,6 +28,27 @@ final class ChainResolver
         }
 
         return null;
+    }
+
+    /**
+     * Every asset the chain finds, in chain order and without repeats, so a
+     * caller can pass over ones it can't use.
+     *
+     * @return list<int>
+     */
+    public static function assetIds(Chain $chain, FieldReaderInterface $fields, ?int $default): array
+    {
+        $ids = [];
+
+        foreach ($chain->steps as $step) {
+            $id = Chain::DEFAULT === $step ? $default : $fields->assetId($step);
+
+            if (null !== $id && ! in_array($id, $ids, strict: true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     /**

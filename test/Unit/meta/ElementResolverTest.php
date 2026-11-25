@@ -185,6 +185,28 @@ final class ElementResolverTest extends TestCase
     }
 
     #[Test]
+    public function goesOnToTheNextImageWhenOneCannotBeShared(): void
+    {
+        $profile = ProfileFactory::chains(['title'], image: ['logo', 'default']);
+        $fields  = new ArrayFields(assets: ['logo' => 404]);
+        $site    = new SiteValues('IF', new Defaults(imageId: 1));
+
+        $fromChain    = self::resolver()->resolve(new ElementInput($site, new ElementSource(null, $fields), $profile));
+        $fromOverride = self::resolver()
+            ->resolve(new ElementInput(
+                $site,
+                new ElementSource(null, $fields),
+                $profile,
+                new OverrideValues(imageId: 404),
+            ));
+
+        static::assertSame(
+            ['https://example.test/1.jpg', 'https://example.test/1.jpg'],
+            [$fromChain->image?->url, $fromOverride->image?->url],
+        );
+    }
+
+    #[Test]
     public function keepsTheOverridesAndLinksForTheRequestStage(): void
     {
         $overrides = new OverrideValues(

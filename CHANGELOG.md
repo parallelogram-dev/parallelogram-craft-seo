@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.7 - 2026-11-25
+
+### Fixed
+- Sharing images skip files social networks can't show. An SVG, or an asset that isn't an image, no longer becomes `og:image`: the editor's image and then each step of the profile's image chain are tried in turn until one makes a sharing image, ending at the site default. A site whose partner logos were SVGs shared the logo files; they now fall back to the next step, as SEOmatic did.
+
 ## 0.1.6 - 2026-11-24
 
 ### Changed

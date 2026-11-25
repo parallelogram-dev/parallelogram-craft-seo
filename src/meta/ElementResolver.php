@@ -46,7 +46,10 @@ final readonly class ElementResolver
 
         $description = (new Descriptions($this->patterns, $this->descriptionLimit))->resolve($input);
 
-        $imageId = $override->imageId ?? ChainResolver::assetId($chains->image, $fields, $site->defaults->imageId);
+        $image = $this->image(
+            null === $override->imageId ? [] : [$override->imageId],
+            ChainResolver::assetIds($chains->image, $fields, $site->defaults->imageId),
+        );
 
         return new ResolvedElement(
             null === $override->texts->title && null === $name
@@ -56,7 +59,7 @@ final readonly class ElementResolver
                     'siteName' => $site->siteName,
                 ]) ?? $title,
             $description->text,
-            null === $imageId ? null : $this->images->image($imageId),
+            $image,
             $override,
             new ElementFacts(
                 $input->source->links,
@@ -91,5 +94,25 @@ final readonly class ElementResolver
                 $description,
                 (new EntityResolver($input->source->fields))->properties($mapping),
             );
+    }
+
+    /**
+     * The first asset that makes a sharing image: the editor's choice, then
+     * the chain's steps in turn, passing over files that can't be shared.
+     *
+     * @param list<int> $override
+     * @param list<int> $chain
+     */
+    private function image(array $override, array $chain): ?SocialImage
+    {
+        foreach ([...$override, ...$chain] as $assetId) {
+            $image = $this->images->image($assetId);
+
+            if (null !== $image) {
+                return $image;
+            }
+        }
+
+        return null;
     }
 }

@@ -19,9 +19,12 @@ use parallelogram\seo\schema\SchemaRenderer;
 use parallelogram\seo\support\Read;
 use parallelogram\seo\tracking\BuiltInTrackers;
 use parallelogram\seo\tracking\Consent;
+use parallelogram\seo\tracking\ConsentGate;
 use parallelogram\seo\tracking\ConsentSignal;
+use parallelogram\seo\tracking\GoogleTagSnippet;
 use parallelogram\seo\tracking\Provider;
 use parallelogram\seo\tracking\RegionConsent;
+use parallelogram\seo\tracking\SnippetTemplate;
 use parallelogram\seo\tracking\Tracker;
 use parallelogram\seo\tracking\TrackerGroup;
 use parallelogram\seo\tracking\TrackerInfo;
@@ -30,6 +33,7 @@ use parallelogram\seo\tracking\TrackerSnippets;
 use parallelogram\seo\tracking\TrackerType;
 use parallelogram\seo\tracking\TrackingOutput;
 use parallelogram\seo\tracking\TrackingRenderer;
+use parallelogram\seo\tracking\VendorSnippets;
 use parallelogram\seo\twig\SeoExtension;
 use parallelogram\seo\twig\SeoVariable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -73,6 +77,10 @@ use function str_ends_with;
 #[UsesClass(Tracker::class)]
 #[UsesClass(RegionConsent::class)]
 #[UsesClass(Read::class)]
+#[UsesClass(ConsentGate::class)]
+#[UsesClass(GoogleTagSnippet::class)]
+#[UsesClass(SnippetTemplate::class)]
+#[UsesClass(VendorSnippets::class)]
 #[Group('unit')]
 final class SeoVariableTest extends TestCase
 {
