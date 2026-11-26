@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  assetStep,
   chainText,
   chainToList,
   fieldsFor,
@@ -32,6 +33,13 @@ describe('fallback lists', () => {
 
   it('keeps steps it cannot read as they are', () => {
     assert.deepEqual(chainToList(['"Fixed"']), { items: [{ handle: '"Fixed"', index: 0, raw: '"Fixed"' }], useDefault: false });
+  });
+
+  it('reads a chosen image as an item with its UID, and writes it back the same', () => {
+    const uid = '2c6d8f1e-4b3a-4c2d-9e8f-1a2b3c4d5e6f';
+    const { items, useDefault } = chainToList(['hero', assetStep(uid), 'default']);
+    assert.deepEqual(items[1], { handle: `asset:${uid}`, index: 0, raw: `asset:${uid}`, asset: uid });
+    assert.deepEqual(listToChain(items, useDefault), ['hero', `asset:${uid}`, 'default']);
   });
 
   it('turns list items back into the same chain', () => {

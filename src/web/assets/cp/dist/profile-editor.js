@@ -11,6 +11,7 @@
 import { Sortable } from '@parallelogram-js/core/draggable.js';
 import { icon } from '@parallelogram/ui-kit/kit.js';
 import {
+  assetStep,
   chainText,
   chainToList,
   fieldsFor,
@@ -99,7 +100,18 @@ function initFallback(section, fields, changed) {
     grip.append(icon('grip-dots-vertical'));
 
     const label = el('span', 'p-seo-fallback__label');
-    if (field) {
+    const chosen = entry.asset ? window.pSeoProfile?.images?.[entry.asset] : null;
+    if (chosen) {
+      if (chosen.thumb) {
+        const thumb = document.createElement('img');
+        thumb.className = 'p-seo-fallback__thumb';
+        thumb.src = chosen.thumb;
+        thumb.alt = '';
+        label.append(thumb);
+      }
+      label.append(el('span', 'p-seo-fallback__name', chosen.title));
+      label.append(el('span', 'p-seo-pill', t('Chosen image')));
+    } else if (field) {
       label.append(el('span', 'p-seo-fallback__name', field.name));
       label.append(el('span', 'p-seo-pill', t(kindLabel(field.kind))));
     } else {
@@ -123,7 +135,7 @@ function initFallback(section, fields, changed) {
 
     const remove = el('button', 'p-seo-fallback__remove');
     remove.type = 'button';
-    remove.setAttribute('aria-label', t('Remove {name}', { name: field?.name ?? entry.handle }));
+    remove.setAttribute('aria-label', t('Remove {name}', { name: chosen?.title ?? field?.name ?? entry.handle }));
     remove.append(icon('xmark'));
     remove.addEventListener('click', () => {
       items = items.filter((_, i) => i !== index);
@@ -155,8 +167,19 @@ function initFallback(section, fields, changed) {
         write();
       });
       tail.append(selectBox(add));
-    } else if (!items.length) {
+    } else if (!items.length && slot !== 'image') {
       tail.append(el('p', 'light', t('These pages have no fields that suit this list.')));
+    }
+
+    if (slot === 'image' && window.Craft?.createElementSelectorModal) {
+      const choose = el('button', 'btn small p-seo-fallback__choose', t('Choose an image…'));
+      choose.type = 'button';
+      choose.addEventListener('click', () => chooseImage(chosen => {
+        items = [...items, { handle: assetStep(chosen.uid), index: 0, raw: assetStep(chosen.uid), asset: chosen.uid }];
+        render();
+        write();
+      }));
+      tail.append(choose);
     }
 
     if (hasDefault) {
@@ -203,6 +226,22 @@ function initFallback(section, fields, changed) {
   });
 
   render();
+}
+
+/**
+ * Opens Craft's asset chooser and names the image picked, so its item can show it.
+ */
+function chooseImage(done) {
+  window.Craft.createElementSelectorModal('craft\\elements\\Asset', {
+    multiSelect: false,
+    criteria: { kind: ['image'] },
+    onSelect: async ([element]) => {
+      if (!element) return;
+      const { data } = await window.Craft.sendActionRequest('POST', 'p-seo/images/describe', { data: { assetId: element.id } });
+      window.pSeoProfile.images = { ...(window.pSeoProfile.images ?? {}), [data.uid]: data };
+      done(data);
+    },
+  });
 }
 
 const KINDS = { text: 'Text', asset: 'Image', number: 'Number', date: 'Date', relation: 'Related', other: 'Other' };

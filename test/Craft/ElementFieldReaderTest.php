@@ -12,9 +12,11 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Collection;
 use Override;
+use parallelogram\seo\craft\ChosenImages;
 use parallelogram\seo\craft\ElementFieldReader;
 use parallelogram\seo\craft\ElementText;
 use parallelogram\seo\meta\Prose;
+use parallelogram\seo\profiles\Chain;
 use parallelogram\seo\test\TestAsset\Fake\BlockElement;
 use parallelogram\seo\test\TestAsset\Fake\FieldsElement;
 use parallelogram\seo\test\TestAsset\Fake\NestedBlockElement;
@@ -33,7 +35,9 @@ use Twig\Markup;
  */
 #[CoversClass(ElementFieldReader::class)]
 #[CoversClass(ElementText::class)]
+#[CoversClass(ChosenImages::class)]
 #[UsesClass(Prose::class)]
+#[UsesClass(Chain::class)]
 #[Group('integration')]
 #[Group('craft')]
 final class ElementFieldReaderTest extends TestCase
@@ -122,6 +126,23 @@ final class ElementFieldReaderTest extends TestCase
         $element->value = $value;
 
         return new ElementFieldReader($element);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function findsAChosenAssetWhateverTheElement(): void
+    {
+        $image = $this->makeImage();
+
+        static::assertSame(
+            [$image->id, null],
+            [
+                self::reader('text')->assetId(Chain::assetStep((string) $image->uid)),
+                self::reader('text')->assetId(Chain::assetStep('2c6d8f1e-4b3a-4c2d-9e8f-1a2b3c4d5e6f')),
+            ],
+        );
     }
 
     #[Test]

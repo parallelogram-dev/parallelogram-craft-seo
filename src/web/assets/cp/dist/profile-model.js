@@ -6,6 +6,11 @@
 
 export const DEFAULT = 'default';
 
+const ASSET = /^asset:([0-9a-f-]{36})$/i;
+
+/** The step for one chosen image, e.g. a fixed share image for a whole section. */
+export const assetStep = uid => `asset:${uid}`;
+
 const STEP = /^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?:\[(\d+)\])?$/;
 
 /**
@@ -24,7 +29,9 @@ export function splitChain(text) {
  * A chain's steps as list items, and whether it ends at the site default.
  *
  * @param {string[]} steps
- * @returns {{ items: Array<{ handle: string, index: number, raw?: string }>, useDefault: boolean }}
+ * A chosen image (`asset:{uid}`) becomes an item with its `asset` UID.
+ *
+ * @returns {{ items: Array<{ handle: string, index: number, raw?: string, asset?: string }>, useDefault: boolean }}
  */
 export function chainToList(steps) {
   const items = [];
@@ -33,6 +40,12 @@ export function chainToList(steps) {
   for (const step of steps) {
     if (step === DEFAULT) {
       useDefault = true;
+      continue;
+    }
+
+    const asset = step.match(ASSET);
+    if (asset) {
+      items.push({ handle: step, index: 0, raw: step, asset: asset[1] });
       continue;
     }
 

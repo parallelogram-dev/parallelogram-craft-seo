@@ -8,6 +8,7 @@ use Craft;
 use Override;
 use parallelogram\seo\controllers\ProfilesController;
 use parallelogram\seo\craft\AvailableTargets;
+use parallelogram\seo\craft\ChosenImages;
 use parallelogram\seo\craft\ProfileForms;
 use parallelogram\seo\craft\ResolvedElements;
 use parallelogram\seo\craft\SeoService;
@@ -43,6 +44,7 @@ use function str_contains;
 #[CoversClass(ProfilesController::class)]
 #[CoversClass(ProfileForms::class)]
 #[CoversClass(AvailableTargets::class)]
+#[CoversClass(ChosenImages::class)]
 #[CoversClass(ResolvedElements::class)]
 #[CoversClass(SeoService::class)]
 #[Group('integration')]
@@ -350,6 +352,36 @@ final class ProfilesControllerTest extends TestCase
                 str_contains($edit, 'value="Product"'),
                 str_contains($edit, 'offers.price: price → rrp'),
                 str_contains($index, 'Product'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsTheImagesChosenForAProfile(): void
+    {
+        $image = $this->makeImage(filename: 'harbour.jpg');
+        Services::profiles()->save(ProfileFactory::make(
+            uid: self::UID,
+            key: new ProfileKey(ProfileTarget::Section, self::pagesSectionUid()),
+            chains: new Chains(image: new Chain([
+                'hero',
+                Chain::assetStep((string) $image->uid),
+                Chain::assetStep('2c6d8f1e-4b3a-4c2d-9e8f-1a2b3c4d5e6f'),
+            ])),
+        ));
+
+        $config = $this->render($this->get('p-seo/profiles/edit', ['uid' => self::UID]));
+
+        $uid = (string) $image->uid;
+
+        static::assertSame(
+            [true, false],
+            [
+                str_contains($config, "\"{$uid}\":{\"uid\":\"{$uid}\",\"title\":\"Harbour\""),
+                str_contains($config, '"2c6d8f1e-4b3a-4c2d-9e8f-1a2b3c4d5e6f":{'),
             ],
         );
     }

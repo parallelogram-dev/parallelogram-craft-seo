@@ -1,5 +1,13 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.8 - 2026-11-26
+
+### Added
+- A profile's share image list can hold a chosen image (`asset:{uid}` in the chain), added with **Choose an image…** in the profile editor, so every page of a section can share one fixed image, as SEOmatic's Content SEO "Custom image" did. A chosen image that has been deleted is skipped.
+
+### Changed
+- Where admin changes aren't allowed, the Profiles page explains that profiles are released with the site's code and that each page's SEO field and the Site values can still be changed there.
+
 ## 0.1.7 - 2026-11-25
 
 ### Fixed

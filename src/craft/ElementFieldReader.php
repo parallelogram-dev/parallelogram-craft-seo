@@ -29,7 +29,8 @@ use function is_string;
  * title, or a block nested in the element (a Matrix block), gives the
  * text of its fields, and a step that names no index joins every such
  * block. Headings and other short pieces are left out of text when there is
- * a real paragraph ({@see ElementText}).
+ * a real paragraph ({@see ElementText}). A chosen-image step
+ * (`asset:{uid}`) gives that asset, whatever the element ({@see ChosenImages}).
  *
  * @internal
  */
@@ -111,7 +112,9 @@ final readonly class ElementFieldReader implements FieldReaderInterface
     {
         $parsed = Step::parse($step);
 
-        return null === $parsed ? null : self::asset($this->value($parsed->handle), $parsed->index);
+        return null === $parsed
+            ? ChosenImages::id($step)
+            : self::asset($this->value($parsed->handle), $parsed->index);
     }
 
     #[Override]

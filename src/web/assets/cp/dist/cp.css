@@ -353,6 +353,15 @@
   min-width: 0;
 }
 
+.p-seo-fallback__thumb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 8px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
 .p-seo-fallback__name {
   overflow: hidden;
   font-weight: 600;

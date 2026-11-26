@@ -49,6 +49,7 @@
     <script type="application/json" data-p-seo-profile-config>{{ {
         fields: fields,
         defaults: defaults,
+        images: images ?: {},
         target: { type: target.type, single: target.single, elementType: target.elementType, criteria: target.criteria },
         sample: sample,
         vocabularyUrl: view.getAssetManager().getPublishedUrl('@parallelogram/seo/web/assets/cp/dist', true, 'schemaorg.json'),

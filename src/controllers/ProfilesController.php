@@ -10,6 +10,7 @@ use craft\helpers\StringHelper;
 use craft\web\Controller;
 use Exception as PhpException;
 use parallelogram\seo\craft\AvailableTargets;
+use parallelogram\seo\craft\ChosenImages;
 use parallelogram\seo\craft\IndexPageLinks;
 use parallelogram\seo\craft\InheritedListing;
 use parallelogram\seo\craft\ProfileForms;
@@ -106,6 +107,7 @@ final class ProfilesController extends Controller
             'sample'     => ProfileForms::sampleElement($target['elementType'], $target['criteria']),
             'fields'     => $fields->fields($key),
             'defaults'   => ProfileForms::primaryDefaults(),
+            'images'     => ChosenImages::of($profile),
             'indexInput' => IndexPageLinks::inputHtml($profile->listing->indexPage ?? ''),
             'inherited'  => InheritedListing::include($key, $profiles),
             'types'      => SchemaTypeOptions::of(SchemaVocabulary::fromFile(dirname(__DIR__) . self::VOCABULARY)),

@@ -16,7 +16,7 @@
     {% do view.registerAssetBundle('parallelogram\\seo\\web\\assets\\cp\\CpAsset') %}
 
     {% if readOnly %}
-        <p class="warning with-icon">{{ 'Profiles are stored in project config, so they can only be changed where admin changes are allowed.'|t('p-seo') }}</p>
+        <p class="warning with-icon">{{ 'Profiles are part of the site’s setup and are released with its code, so they can’t be changed on this server. Ask your developer to change them. Each page’s own SEO field, and the Site values, can still be changed here.'|t('p-seo') }}</p>
     {% endif %}
 
     {% if rows is empty %}
