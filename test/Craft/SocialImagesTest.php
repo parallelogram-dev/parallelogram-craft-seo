@@ -106,6 +106,31 @@ final class SocialImagesTest extends TestCase
     }
 
     /**
+     * An animated GIF cropped by Imagick is opened frame by frame, all at once,
+     * which took 7 GB and got php-fpm killed, so no transform is ever asked for.
+     *
+     * @throws Throwable
+     */
+    #[Test]
+    public function givesNothingForAGifAndNeverAsksForATransform(): void
+    {
+        self::configureImages();
+        $transforms = 0;
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, static function (DefineAssetUrlEvent $event) use (
+            &$transforms,
+        ): void {
+            if (null !== $event->transform) {
+                ++$transforms;
+            }
+        });
+
+        static::assertSame([null, 0], [
+            (new SocialImages('social'))->image((int) $this->makeImage(filename: 'party.gif')->id),
+            $transforms,
+        ]);
+    }
+
+    /**
      * @throws Throwable
      */
     #[Test]

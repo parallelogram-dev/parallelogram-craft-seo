@@ -1,5 +1,10 @@
 # Release Notes for Parallelogram SEO
 
+## 0.1.9 - 2026-12-02
+
+### Fixed
+- A GIF is no longer used as a sharing image, as an SVG isn't. Without Parallelogram Images' variants a GIF fell back to a Craft transform made while the page rendered, and cropping a GIF makes Imagick open every frame at once. One such page grew a php-fpm worker to 7 GB and the server's out-of-memory killer stopped MySQL and then PHP. The profile's image list now goes on to its next image, or to the site's default.
+
 ## 0.1.8 - 2026-11-26
 
 ### Added

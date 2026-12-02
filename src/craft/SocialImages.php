@@ -13,6 +13,7 @@ use parallelogram\seo\support\Read;
 use Throwable;
 use yii\base\InvalidConfigException;
 
+use function in_array;
 use function is_object;
 use function strtolower;
 use function trim;
@@ -37,13 +38,16 @@ final readonly class SocialImages implements SocialImageSourceInterface
     ) {}
 
     /**
-     * An image asset social networks can show: not an SVG, which they reject.
+     * An image asset social networks can show: not an SVG, which they reject,
+     * and not a GIF. A GIF is usually animated, and cropping one makes Imagick
+     * open every frame at once, which can take gigabytes of memory in the
+     * middle of a page render. The chain goes on to its next image instead.
      */
     private static function imageAsset(mixed $value): ?Asset
     {
         return $value instanceof Asset
         && Asset::KIND_IMAGE === $value->kind
-        && 'svg' !== strtolower($value->getExtension())
+        && ! in_array(strtolower($value->getExtension()), ['svg', 'gif'], strict: true)
             ? $value
             : null;
     }
